@@ -37,7 +37,7 @@ function Header({ route }) {
         <span className="brand-icon"><img src="/logo.png" alt="" /></span><strong>{SITE_NAME}</strong>
       </a>
       <button className="icon-button nav-toggle" aria-label={open ? '关闭导航' : '打开导航'} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name={open ? 'close' : 'menu'} size={24} /></button>
+        <Icon name={open ? 'close' : 'menu'} size={26} /></button>
       <nav className={open ? 'site-nav open' : 'site-nav'} aria-label="主导航">
         {nav.map(([id, label]) => <a key={id} className={route.page === id ? 'active' : ''} aria-current={route.page === id ? 'page' : undefined}
           href={`#/${id}`}>{label}</a>)}
