@@ -184,7 +184,7 @@ export function Library({ notify }) {
       [card.name, card.hook, ...card.keywords, ...card.flags].some(value => value.toLowerCase().includes(query)));
   }, [text, category, audience]);
   return <div className="container inner-page">
-    <PageHeader title="骗局图鉴" description={`${CASES.length} 张情境案卡，带你识别诱因、看清破绽，找到可执行的应对动作。`} icon="book" color="lime" />
+    <PageHeader title="骗局图鉴" description={`${CASES.length} 张情境案卡，带你识别诱因、看清破绽，知晓应对动作。`} icon="book" color="lime" />
     <div className="filter-section">
       <div className="filter-row"><label className="searchbar"><Icon name="search" /><input value={text} onChange={event => setText(event.target.value)} placeholder="搜索骗局、关键词或破绽" aria-label="搜索骗局" /></label>
         <label className="select-label">适合人群<select value={audience} onChange={event => setAudience(event.target.value)}><option value="">全部人群</option>
@@ -235,6 +235,7 @@ export function Works({ drafts, remove, duplicate, onShare }) {
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState(null);
+  const [publishing, setPublishing] = useState(null);
   const items = drafts.filter(draft => (tab === 'all' || (tab === 'published' ? draft.status === 'published' : draft.status !== 'published')) &&
     buildGame(draft.config).name.includes(search.trim()));
   return <div className="container inner-page">
@@ -255,7 +256,7 @@ export function Works({ drafts, remove, duplicate, onShare }) {
         <div className="work-actions">
           <Button variant="outline" href={toRoute('preview', { draft: draft.id })} icon="play">试玩</Button>
           <Button variant="plain" href={toRoute('create', { draft: draft.id })}>编辑</Button>
-          <button title="分享" className="icon-button" onClick={() => onShare(draft)} aria-label="分享作品"><Icon name="qr" /></button>
+          <button title="发布分享" className="icon-button" onClick={() => draft.status === 'published' ? onShare(draft) : setPublishing(draft)} aria-label="分享作品"><Icon name="qr" /></button>
           <button title="复制草稿" className="icon-button" onClick={() => duplicate(draft)} aria-label="复制草稿"><Icon name="copy" /></button>
           <button title="删除本地作品" className="icon-button" onClick={() => setDeleting(draft)} aria-label="删除本地作品"><Icon name="close" /></button>
         </div>
@@ -263,6 +264,11 @@ export function Works({ drafts, remove, duplicate, onShare }) {
     })}</div> : <Empty title={drafts.length ? '没有符合条件的作品' : '你的第一局游戏等着开场'}
       description="生成的作品会保存在此浏览器，方便回来编辑和复用。"
       action={<Button href="#/create" end="arrow">去生成工坊</Button>} />}
+    {publishing && <Modal title="确认发布作品？" close={() => setPublishing(null)}>
+      <p>发布后会生成可供游玩的链接与二维码。</p>
+      <div className="modal-actions end"><Button variant="outline" onClick={() => setPublishing(null)}>取消</Button>
+        <Button onClick={() => { const target = publishing; setPublishing(null); onShare(target); }}>发布分享</Button></div>
+    </Modal>}
     {deleting && <Modal title="删除这份本地作品？" close={() => setDeleting(null)}>
       <p>已发布的链接可以继续使用。此浏览器里的草稿、编辑入口和本地副本会移除。</p>
       <div className="modal-actions end"><Button variant="outline" onClick={() => setDeleting(null)}>取消</Button>
