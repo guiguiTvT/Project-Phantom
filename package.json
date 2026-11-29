@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "node server.mjs",
     "build": "vite build",
@@ -11,6 +13,8 @@
     "test": "node --test"
   },
   "dependencies": {
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.548.0",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",

@@ -1,46 +1,100 @@
-import React, { useEffect, useState } from 'react';
-import { CASE_BY_ID, LIBRARY_DATE, SOURCES } from './data.mjs';
+import React, { useEffect, useRef, useState } from 'react';
+import { CASE_BY_ID, LIBRARY_DATE, SITE_NAME, SOURCES } from './data.mjs';
 import { buildGame, teachingPack } from './engine.mjs';
-import { api, Button, Chip, copyText, downloadText, Empty, Icon, Modal, PageHeader, prettyDate, toRoute } from './ui.jsx';
+import { api, Button, Chip, copyText, Empty, Icon, Modal, PageHeader, prettyDate, toRoute } from './ui.jsx';
 
 export function Guide({ game, playHref, notify }) {
   const pack = teachingPack(game);
+  const sheetRef = useRef(null);
   const [copying, setCopying] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   async function copy() {
     setCopying(true);
     try { await copyText(pack.copy); notify('课后群文案已复制。'); }
     catch (issue) { notify(issue.message); }
     finally { setCopying(false); }
   }
-  function download() {
-    const list = items => items.map((item, index) => `${index + 1}. ${item}`).join('\n');
-    const text = [
-      `# ${pack.name} — 讲解卡`, pack.lesson, '## 开场提问', pack.opening,
-      '## 带领步骤', list(pack.flow), '## 关键破绽', list(game.case.flags), '## 安全动作', list(game.case.steps),
-      '## 课后讨论', list(pack.topics), '## 群文案', pack.copy,
-      '## 来源', `[${game.source.label}](${game.source.url})`, `案卡整理日期：${LIBRARY_DATE}`,
-    ].join('\n\n');
-    downloadText('反诈讲解卡.md', text, 'text/markdown');
+  async function downloadPdf() {
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+      const canvas = await html2canvas(sheetRef.current, {
+        scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true,
+        onclone: doc => doc.body.classList.add('pdf-export'),
+      });
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+      pdf.save(`反诈讲解卡-${game.case.name}.pdf`);
+      notify('讲解卡 PDF 已开始下载。');
+    } catch (error) {
+      notify(`PDF 生成失败：${error.message}`);
+    } finally {
+      setDownloading(false);
+    }
   }
   return <div className="container inner-page print-guide">
-    <PageHeader title="主持人讲解卡" description={`${game.name} · ${pack.lesson}`} icon="clipboard" color="yellow"
-      actions={<div className="button-row no-print">
-        <Button href={playHref} icon="play">进入游戏</Button>
-        <Button variant="outline" icon="download" onClick={download}>下载讲解卡</Button>
-        <Button variant="outline" onClick={() => window.print()}>打印</Button>
-      </div>} />
-    <div className="guide-grid">
-      <article className="panel guide-card"><h2><Icon name="message" /> 怎么开场</h2><p className="guide-quote">{pack.opening}</p>
-        <h3>带领步骤</h3><ol>{pack.flow.map(item => <li key={item}>{item}</li>)}</ol></article>
-      <article className="panel guide-card"><h2><Icon name="search" /> 拆解这局</h2><h3>关键破绽</h3>
-        <ul>{game.case.flags.map(item => <li key={item}>{item}</li>)}</ul><h3>安全动作</h3>
-        <ol>{game.case.steps.map(item => <li key={item}>{item}</li>)}</ol>
-        <p className="source-line"><a href={game.source.url} target="_blank" rel="noreferrer">{game.source.label} <Icon name="external" size={14} /></a></p>
-      </article>
-      <article className="panel guide-card"><h2><Icon name="users" /> 课后讨论</h2><ol>{pack.topics.map(item => <li key={item}>{item}</li>)}</ol></article>
-      <article className="panel guide-card"><h2><Icon name="copy" /> 群文案</h2><div className="copy-preview">{pack.copy}</div>
-        <Button variant="outline" className="no-print" icon="copy" disabled={copying} onClick={copy}>复制群文案</Button></article>
+    <div className="guide-toolbar no-print">
+      <Button href={playHref} icon="play">进入游戏</Button>
+      <Button variant="outline" icon="download" disabled={downloading} onClick={downloadPdf}>{downloading ? '正在生成 PDF…' : '下载 PDF'}</Button>
+      <Button variant="outline" onClick={() => window.print()}>打印</Button>
+      <Button variant="outline" icon="copy" disabled={copying} onClick={copy}>复制群文案</Button>
     </div>
+    <article className="guide-a4" ref={sheetRef}>
+      <header className="ga-top">
+        <span className="ga-brand"><img src="/logo.png" alt="" /><strong>{SITE_NAME}</strong></span>
+        <nav className="ga-nav"><span className="on">主持人讲解卡</span><span>案卡</span><span>玩法</span><span>现场流程</span></nav>
+        <span className="ga-user"><Icon name="users" size={14} />主持人版</span>
+      </header>
+      <div className="ga-sub">
+        <span className="ga-search"><Icon name="search" size={14} />案卡：{game.case.name}</span>
+        <span className="ga-collab">反诈课堂 · 互动讲解</span>
+      </div>
+      <section className="ga-hero">
+        <div className="ga-hero-head"><span className="ga-no">01</span><span className="ga-eyebrow">先从开场问题聊起</span></div>
+        <div className="ga-hero-body">
+          <div className="ga-title">
+            <h1>{game.case.name}</h1>
+            <span className="ga-tag">{game.template.name}</span>
+            <div className="ga-meta"><span>{game.category}</span><span>{game.config.duration} 分钟</span><span>{game.config.audience}</span></div>
+            <div className="ga-meter" aria-hidden="true"><i /></div>
+          </div>
+          <div className="ga-card">
+            <div className="ga-card-top"><span>开场提问</span><span>主持人先读</span></div>
+            <h2>先看看发生了什么？</h2>
+            <p>{pack.opening}</p>
+            <div className="ga-card-bar">读完这段，再进游戏 <Icon name="arrow" size={15} /></div>
+          </div>
+        </div>
+        <div className="ga-hero-foot">
+          <span className="ga-dots"><i><Icon name="shield" size={15} /></i><i><Icon name="users" size={15} /></i><i><Icon name="copy" size={15} /></i></span>
+          <span className="ga-more">适用 {game.config.audience} <Icon name="arrow" size={14} /></span>
+        </div>
+      </section>
+      <section className="ga-module">
+        <div className="ga-band"><span><b>02</b>带领步骤</span><span><b>03</b>关键破绽</span><span><b>04</b>安全动作</span></div>
+        <div className="ga-cols">
+          <div><ol className="ga-num">{pack.flow.map(item => <li key={item}>{item}</li>)}</ol></div>
+          <div><ul className="ga-flags">{game.case.flags.map(item => <li key={item}>{item}</li>)}</ul></div>
+          <div><ol className="ga-num">{game.case.steps.map(item => <li key={item}>{item}</li>)}</ol></div>
+        </div>
+        <div className="ga-band"><span><b>05</b>课后讨论</span><span><b>06</b>群文案</span><span><b>07</b>来源与用途</span></div>
+        <div className="ga-cols">
+          <div><ol className="ga-num">{pack.topics.map(item => <li key={item}>{item}</li>)}</ol></div>
+          <div><p className="ga-copyline">{pack.copy}</p></div>
+          <div className="ga-src"><p><a href={game.source.url} target="_blank" rel="noreferrer">{game.source.label}</a></p>
+            <p>整理日期：{LIBRARY_DATE}</p><p>可投屏 · 可打印 · 单页讲解</p></div>
+        </div>
+      </section>
+      <div className="ga-strip" aria-hidden="true">
+        <figure>{game.case.art !== null
+          ? <div className={`case-panel case-panel-${game.case.art}`} />
+          : <img src={`/art/cases/${game.case.id}.webp`} alt="" />}<figcaption>案卡</figcaption></figure>
+        <figure><img src={`/art/templates/${game.template.id}.webp`} alt="" /><figcaption>玩法</figcaption></figure>
+        <figure className="ga-strip-brand"><img src="/logo.png" alt="" /><figcaption>工坊</figcaption></figure>
+      </div>
+      <footer className="ga-foot"><span>{SITE_NAME}</span></footer>
+    </article>
   </div>;
 }
 
