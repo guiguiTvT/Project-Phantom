@@ -1,0 +1,174 @@
+/* Shared stage for hands-on activities. Sizing follows the board, including in split screen. */
+.wide-board .ms-surface:has(.act-board) { width:100%; max-width:min(100%,116dvh); aspect-ratio:1.5; }
+.act-board {
+  --stroke:#102751; --paper:#fffdf5; --primary:#1645b3;
+  position:relative; width:100%; height:100%; overflow:hidden;
+  display:grid; grid-template-rows:12% minmax(0,1fr) 14%; container-type:size;
+  background:var(--paper); border:3px solid var(--stroke); border-radius:18px; box-shadow:7px 8px var(--stroke);
+  -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.act-board button { touch-action:manipulation; }
+.act-board svg { width:1.23em; height:1.23em; flex:none; stroke-width:2.25; }
+.act-bar,.act-bar strong,.act-bar span,.act-bar button,.act-foot,.act-foot button,.act-steps,.act-strip,.act-copy-art span,.act-fields small,.act-note small { display:flex; align-items:center; gap:.48em; }
+.act-bar,.act-foot { padding-inline:3.2%; font-size:clamp(12px,2.15cqw,19px); font-weight:750; gap:1.1em; }
+.act-bar { background:#112d5d; color:white; }
+.act-bar strong { margin-right:auto; font-size:1.15em; font-weight:900; }
+.act-bar strong svg { color:var(--lime); }
+.act-bar .act-meter { color:#e3efff; font-weight:650; font-variant-numeric:tabular-nums; }
+.act-bar button.act-tool { border:1px solid #93b1e3; color:white; border-radius:.52em; padding:.38em .6em; font-size:.94em; white-space:nowrap; }
+.act-bar button.act-tool:hover,.act-bar button[aria-pressed=true] { background:#35558b; }
+.act-foot { justify-content:space-between; line-height:1.32; border-top:1.5px solid var(--stroke); }
+.act-foot>span:first-child { min-width:0; }
+.act-foot .act-steps { font-size:.96em; color:#445c81; }
+.act-foot button.act-go { color:#132544; white-space:nowrap; flex-shrink:0; font-weight:900; padding:.58em 1.04em; border-radius:.58em; background:var(--lime); border:1.7px solid var(--ink); box-shadow:2px 2px var(--ink); }
+.act-foot button.act-go:disabled { background:#e6ecf4; border-color:#bdcbdf; color:#5e728c; box-shadow:none; }
+.act-foot button.act-go:not(:disabled):hover { background:#dcff86; }
+.act-board :focus-visible { outline-offset:-4px!important; }
+.act-puzzle-body,.act-network,.act-table,.act-copy {
+  min-height:0; background:radial-gradient(#aabedf99 1px,transparent 1.35px) 0 0 / 13px 13px,#deebfd;
+}
+.act-puzzle-body { position:relative; padding:2.2%; background-color:#e4eefe; }
+.act-pieces { height:100%; position:relative; display:grid; grid-template-columns:repeat(var(--cols),minmax(0,1fr)); grid-template-rows:repeat(var(--rows),minmax(0,1fr)); gap:clamp(3px,.7cqw,7px); touch-action:none; }
+.act-pieces button.act-tile { position:relative; min-width:0; min-height:0; border-radius:1cqw; cursor:grab; touch-action:none; box-shadow:0 0 0 1.8px var(--stroke); }
+.act-slice,.act-original,.act-original>.case-art,.act-floating,.act-reference { display:block; position:absolute; pointer-events:none; }
+.act-slice,.act-floating,.act-reference { inset:0; border-radius:inherit; }
+.act-slice { overflow:hidden; }
+.act-original { background:#c4d5f3; }
+.act-original>.case-art { inset:0; width:100%; height:100%; }
+.act-strip { position:absolute; left:4%; bottom:5%; width:92%; padding:1.7% 2.5%; background:var(--paper); border:2px solid var(--stroke); border-radius:1.2cqw; font-size:clamp(12px,2.18cqw,20px); line-height:1.22; text-align:left; box-shadow:.35cqw .4cqw var(--stroke); }
+.act-strip b { color:#455a7c; white-space:nowrap; }
+.act-strip { justify-content:center; }
+.act-strip strong { overflow-wrap:anywhere; }
+.act-strip strong { color:#a03919; font-weight:900; font-size:1.18em; }
+.act-tile i,.act-circuit i { display:grid; place-items:center; position:absolute; right:4%; top:6%; width:clamp(20px,3.5cqw,34px); aspect-ratio:1; background:var(--lime); border-radius:50%; border:1.6px solid var(--stroke); pointer-events:none; }
+.act-tile i svg,.act-circuit i svg { width:70%; height:70%; stroke-width:3; }
+.act-pieces button.act-tile.placed { cursor:default; box-shadow:0 0 0 2px #32804d; }
+.act-pieces button.act-tile:is([aria-pressed=true],.over):not(:disabled) { z-index:2; box-shadow:0 0 0 4px #ffb732,0 0 0 6px var(--stroke); }
+.act-pieces button.act-tile:has(.act-floating) { z-index:4; }
+.act-floating { cursor:grabbing; opacity:.9; border-radius:1cqw; box-shadow:0 0 0 3px #f3ff85,4px 7px 12px #061d6680; }
+.act-reference { pointer-events:auto; z-index:5; cursor:pointer; overflow:hidden; border-radius:1cqw; }
+.solved .act-pieces { gap:0; border-radius:1cqw; overflow:hidden; outline:2px solid var(--stroke); }
+.solved .act-pieces button.act-tile { border-radius:0; box-shadow:none; }
+/* Each witness can be wired to one independent record. Paths and anchor points use the same grid. */
+.act-table { display:grid; grid-template-rows:10% 1fr; padding:1% 3% 1.6%; background-color:#ebedff; }
+.act-caption { display:flex; justify-content:space-between; align-items:center; font-size:clamp(11px,1.9cqw,17px); font-weight:850; color:#40537a; }
+.act-threads { min-height:0; position:relative; display:grid; grid-template-columns:41% 18% 41%; grid-template-rows:repeat(3,minmax(0,1fr)); touch-action:none; }
+.act-threads svg.act-lines { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.act-lines .drawing { stroke-dasharray:7 5; }
+.act-threads button.act-note { position:relative; height:88%; align-self:center; display:flex; align-items:flex-start; flex-direction:column; justify-content:center; padding:0 8%; gap:.25em; border:1.7px solid var(--stroke); border-radius:1.4cqw; background:#fffdf5; text-align:left; color:var(--stroke); box-shadow:2px 3px #152952; cursor:crosshair; touch-action:none; font-size:clamp(12px,2.15cqw,19px); }
+.act-note small { color:var(--primary); font-size:.84em; font-weight:850; }
+.act-note strong { line-height:1.32; text-wrap:pretty; overflow-wrap:anywhere; }
+.act-threads button.record { padding-inline:10% 5%; background:#f9fff0; }
+.act-note strong { max-width:100%; }
+.act-threads button.act-note.tied { border-color:var(--thread); box-shadow:2px 3px var(--thread); }
+.act-note i { display:grid; place-items:center; position:absolute; top:50%; translate:0 -50%; font-size:.86em; width:1.58em; min-width:19px; aspect-ratio:1; background:var(--thread); border:2px solid white; border-radius:50%; color:white; font-weight:900; font-style:normal; outline:1px solid var(--thread); }
+.act-note.witness i { right:0; translate:50% -50%; }
+.act-note.record i { left:0; translate:-50% -50%; }
+.act-threads button.act-note[aria-pressed=true] { background:#fff1a1; outline:3px solid #f89d30; outline-offset:1px; }
+/* Redaction always operates on a simulated copy. No real data or clipboard access. */
+.act-copy { display:grid; grid-template-columns:31% 1fr; padding:3%; gap:3%; background-color:#e3ebfb; }
+.act-copy-art { position:relative; overflow:hidden; border:1.8px solid var(--ink); border-radius:1.25cqw; min-height:0; }
+.act-copy-art .case-art { width:100%; height:100%; background-position-y:center; }
+.act-copy-art .case-panel { background-size:460% auto; }
+.act-copy-art span { position:absolute; inset:auto 0 0; justify-content:center; font-size:clamp(11px,1.95cqw,17px); background:var(--lime); padding:7% 1%; font-weight:900; border-top:1.8px solid var(--ink); }
+.act-fields { display:grid; grid-template-rows:repeat(6,minmax(0,1fr)); min-width:0; min-height:0; padding:1% 4%; background:#fffefa; border:1.8px solid var(--stroke); border-radius:1.25cqw; box-shadow:3px 4px var(--stroke); touch-action:none; }
+.act-fields button { display:grid; grid-template-columns:39% minmax(0,1fr); align-items:center; text-align:left; gap:2%; font-size:clamp(12px,2.23cqw,20px); cursor:crosshair; touch-action:none; }
+.act-fields button+button { border-top:1px dashed #acb9d0; }
+.act-fields small { color:#536587; font-weight:700; font-size:.87em; }
+.act-fields strong { display:flex; align-items:center; gap:.35em; padding:.3em .5em; line-height:1.27; overflow-wrap:anywhere; border-radius:.32em; overflow:hidden; }
+.act-fields [aria-pressed=true] strong { color:white; justify-content:center; background:repeating-linear-gradient(115deg,#182641 0 6px,#263858 6px 9px); font-size:.92em; }
+@media(hover:hover) {
+  .act-fields button[aria-pressed=false]:hover strong { background:#e2ecff; }
+  .act-threads button.act-note:hover { border-color:var(--primary); background:#fff5bf; }
+  .act-pieces button.act-tile:not(:disabled):hover { outline:3px solid #ffae2f; z-index:1; }
+}
+/* Signal routing */
+.act-network { display:grid; grid-template-columns:17% 1fr 20%; grid-template-rows:repeat(3,minmax(0,1fr)); align-items:center; padding:2.5% 2%; gap:0 2.4%; background-color:#e3edff; }
+.act-terminal { position:relative; display:grid; justify-items:center; align-content:center; gap:.18em; width:100%; height:93%; color:var(--ink); font-size:clamp(12px,2cqw,18px); line-height:1.2; border-radius:1.4cqw; border:1.7px solid var(--stroke); background:var(--paper); text-align:center; }
+.act-terminal strong { font-size:1em; text-wrap:balance; }
+.act-terminal small { font-size:.84em; color:#4a6181; }
+.act-terminal svg { width:1.65em; height:1.65em; color:var(--primary); }
+.act-terminal.source { grid-column:1; background:var(--lime); }
+.act-terminal.destination { grid-column:3; }
+.act-terminal.other { background:#ffe3ce; }
+.act-terminal.other svg { color:#a44117; }
+.act-terminal.linked { background:var(--lime); box-shadow:0 0 0 3px #90bf50; }
+.act-terminal.other.linked { background:#ffb488; box-shadow:0 0 0 3px #e55a34; }
+.act-terminal::before { content:''; display:block; position:absolute; height:1.25cqw; width:3cqw; top:50%; transform:translateY(-50%); background:#879bbd; right:100%; }
+.act-terminal.source::before { left:100%; right:auto; background:var(--primary); }
+.act-terminal.linked::before { background:var(--primary); }
+.act-circuit { position:relative; z-index:1; grid-column:2; grid-row:1/4; display:grid; height:100%; grid-template-columns:repeat(var(--cols),minmax(0,1fr)); grid-template-rows:repeat(3,minmax(0,1fr)); border:2px solid var(--stroke); border-radius:1.6cqw; overflow:hidden; background:#102959; box-shadow:3px 4px var(--stroke); }
+.act-circuit button { position:relative; background:#214281; margin:1px; border-radius:.75cqw; }
+.act-circuit button:hover { background:#315caa; }
+.act-circuit button.powered { background:#0d367f; }
+.act-circuit button svg { display:block; width:100%; height:100%; overflow:visible; }
+.act-circuit path { fill:none; stroke-linejoin:round; }
+.act-circuit path.tube { stroke:#0b2253; stroke-width:24; }
+.act-circuit path.core { stroke:#9eb9e4; stroke-width:14; }
+.act-circuit .powered .core { stroke:var(--lime); }
+.act-circuit .hint { box-shadow:inset 0 0 0 3px #ffc958; }
+.act-circuit .hint i { background:#ffc958; }
+.act-wire.decoy .act-foot>span { color:#a13719; }
+@media(prefers-reduced-motion:no-preference) {
+  .act-circuit .powered .core { stroke-dasharray:19 3; animation:act-flow .8s linear infinite; }
+  .act-fields [aria-pressed=true] strong { animation:act-draw .18s ease-out; }
+  .act-tile.placed i,.act-terminal.linked svg { animation:act-stamp .26s ease-out; }
+}
+@keyframes act-draw { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+@keyframes act-flow { to { stroke-dashoffset:-22; } }
+@keyframes act-stamp { from { transform:scale(1.5) rotate(-10deg); } to { transform:scale(1); } }
+.ms-narration .act-scene { height:clamp(88px,23vh,235px); min-height:54px; }
+.ms-narration .act-scene.for-privacy { display:none; }
+.ms-world:has(.act-board) .ms-instruction { text-wrap:balance; }
+@media(max-width:730px) and (orientation:portrait),(max-aspect-ratio:4/5) {
+  .ms-world.wide-board:has(.act-board) { grid-template-rows:auto minmax(0,1fr); gap:clamp(10px,2.5vh,25px); align-content:stretch; }
+  .ms-world:has(.act-board) .ms-board-frame { container-type:size; }
+  .wide-board .ms-surface:has(.act-board) { width:min(100%,97cqh); max-width:100%; aspect-ratio:.99; }
+  .wide-board .ms-surface:has(.act-puzzle) { width:min(100%,96cqh); aspect-ratio:1; }
+  .wide-board .ms-surface:has(.act-roundtable) { width:min(100%,88cqh); aspect-ratio:.91; }
+  .act-board { box-shadow:4px 5px var(--stroke); border-radius:14px; border-width:2px; }
+  .ms-world.wide-board:has(.act-board) { padding-top:clamp(10px,calc(18dvh - 100px),57px); }
+  .ms-world.wide-board:has(.act-puzzle) { padding-top:clamp(12px,calc(30dvh - 149px),108px); }
+  @media(min-height:748px) {
+    .ms-narration .act-scene,.ms-narration .act-scene.for-privacy { display:block; height:clamp(75px,calc(38dvh - 196px),155px); width:100%; margin-bottom:4px; border-radius:10px; box-shadow:3px 3px var(--stroke,#142754); }
+  }
+}
+@media(max-width:359px) {
+  .ms-stage:has(.act-board) .ms-progress { gap:4px; }
+  .ms-stage:has(.act-board) .ms-progress span.current { font-size:12px; white-space:nowrap; }
+}
+@media(max-height:580px) and (orientation:landscape) {
+  .wide-board .ms-surface:has(.act-board) { max-width:min(100%,122dvh); aspect-ratio:1.58; }
+}
+@container (max-width:565px) {
+  .act-bar,.act-foot { gap:6px; padding-inline:3%; }
+  .act-bar strong { font-size:1.04em; }
+  .act-bar button.act-tool { font-size:12px; padding:.32em .57em; }
+  .act-bar span { font-size:11px; }
+  .act-foot button.act-go { padding:.51em .75em; font-size:12px; }
+  .act-foot>span { font-size:12px; }
+  .act-note small { font-size:11px; }
+  .act-note strong { font-size:12px; line-height:1.24; }
+  .act-threads button.act-note { padding-inline:6% 8%; gap:2px; }
+  .act-threads button.record { padding-inline:10% 4%; }
+  .act-copy { grid-template-columns:1fr; padding:3%; }
+  .act-copy-art { display:none; }
+  .act-fields small { font-size:12px; }
+  .act-fields button { grid-template-columns:36% minmax(0,1fr); }
+  .act-fields strong { padding:.2em .35em; font-size:13px; }
+  .act-terminal { font-size:11px; }
+  .act-terminal small { font-size:10px; }
+  .act-strip { padding:1.5%; gap:4px; font-size:11px; }
+  .act-strip strong { font-size:12px; }
+}
+@container (max-height:330px) {
+  .act-caption { display:none; }
+  .act-table { grid-template-rows:100%; padding:1% 3%; }
+  .act-threads button.act-note { height:92%; padding-inline:5% 7%; }
+  .act-threads button.record { padding-inline:9% 3%; }
+  .act-note small { font-size:10px; }
+  .act-note strong,.act-foot>span { font-size:11px; }
+  .act-bar button.act-tool,.act-foot button.act-go { font-size:11px; padding:.32em .5em; }
+  .act-terminal svg { width:1.3em; height:1.3em; }
+  .act-fields strong { font-size:12px; }
+}

@@ -1,3 +1,4 @@
+import { findTemplate, inspectGame, microGame, validateStory } from './micro.mjs';
 import {
   AUDIENCES, CASES, CASE_BY_ID, CATEGORY_BY_ID, DURATIONS, MODES, SCENES, SCENE_BY_ID,
   SOURCES, TEMPLATES, TEMPLATE_BY_ID,
@@ -53,8 +54,8 @@ export function recommendedTemplates(card, modeId = 'solo') {
 
 export function validatePublicText(value, max = 90) {
   if (typeof value !== 'string') return '';
-  const text = value.normalize('NFKC').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max);
-  if (/(?:https?:\/\/|www\.|@[\w.-]+|\b\d{6,}\b|\d{7,}|[A-Za-z0-9-]+\.(?:com|cn|net|org|app|xyz)\b|<[^>]+>|收款码|银行卡号\s*[:：]|身份证号\s*[:：])/i.test(text)) {
+  const text = value.normalize('NFC').replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, max);
+  if (/(?:https?:\/\/|www\.|@[\w.-]+|\b\d{6,}\b|\d{7,}|[A-Za-z0-9-]+\.(?:com|cn|net|org|app|xyz)\b|<[^>]+>|收款码|银行卡号\s*[:：]|身份证号\s*[:：])/i.test(text.normalize('NFKC'))) {
     throw new Error('自定义文字请移除链接、号码、账号和个人信息。');
   }
   return text;
@@ -62,7 +63,7 @@ export function validatePublicText(value, max = 90) {
 
 export function cleanConfig(input) {
   if (!input || typeof input !== 'object' || !Object.hasOwn(CASE_BY_ID, input.caseId)) throw new Error('请选择图鉴里的骗局。');
-  if (!Object.hasOwn(TEMPLATE_BY_ID, input.templateId)) throw new Error('请选择可用的玩法。');
+  if (!(input.version === 2 ? findTemplate(input.templateId) : Object.hasOwn(TEMPLATE_BY_ID, input.templateId))) throw new Error('请选择可用的玩法。');
   const scene = Object.hasOwn(SCENE_BY_ID, input.sceneId) ? SCENE_BY_ID[input.sceneId] : SCENES[0];
   const title = validatePublicText(input.title, 48);
   const edits = {};
@@ -80,6 +81,7 @@ export function cleanConfig(input) {
     modeId: MODES.some(mode => mode.id === input.modeId) ? input.modeId : 'solo',
     seed: Number.isInteger(input.seed) ? input.seed >>> 0 : 20261128,
     title, edits, variants,
+    ...(input.version === 2 ? { version: 2, story: validateStory(input.story, validatePublicText) } : {}),
   };
 }
 
@@ -207,6 +209,7 @@ function evidenceStage(card, seed) {
 
 export function buildGame(input) {
   const config = cleanConfig(input);
+  if (config.version === 2) return inspectGame(microGame(config));
   const template = TEMPLATE_BY_ID[config.templateId];
   const main = CASE_BY_ID[config.caseId];
   const total = { 3: 3, 5: 4, 10: 6 }[config.duration];
@@ -261,14 +264,18 @@ export function reportFor(results) {
   };
 }
 
+export function openScene(input) {
+  return buildGame({ ...input, version:2 });
+}
+
 export function teachingPack(game) {
   const card = game.case;
   const audience = game.config.audience;
   return {
     name: game.name,
-    lesson: `给${audience}准备的 ${game.config.duration} 分钟小游戏`,
-    opening: `先看看发生了什么：${card.hook} 别急着回答，想一想，哪一步开始让你觉得不对劲？`,
-    flow: [
+    lesson: game.scene ? `给${audience}的 1～2 分钟情景演练 · 建议活动时长 ${game.config.duration} 分钟` : `给${audience}准备的 ${game.config.duration} 分钟小游戏`,
+    opening: game.scene ? game.rounds[0].context : `先看看发生了什么：${card.hook} 别急着回答，想一想，哪一步开始让你觉得不对劲？`,
+    flow: game.scene ? game.rounds.map(step => step.instruction + '。') : [
       '先把情况读一遍，给大家几秒钟自己想想。',
       '选完先听听大家为什么这么选，再看答案。投屏时可以直接举手表决。',
       `结束前记住这一件事就够了：${card.steps[0]}。`,

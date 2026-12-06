@@ -3,15 +3,21 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, extname, resolve, sep } from 'node:path';
 import { createApi, openStore } from './server/api.mjs';
+import { createStudio } from './server/studio.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 if (existsSync(resolve(root, '.env'))) process.loadEnvFile(resolve(root, '.env'));
+if (process.argv.includes('--local-ai')) {
+  const { startLocalAI } = await import('./server/local-ai.mjs');
+  await startLocalAI(resolve(root,process.env.FRAUD_AI_HOME || '.data/local-ai'));
+}
 const production = process.argv.includes('--production');
 const portArg = process.argv.indexOf('--port');
 const port = Number(portArg > 0 ? process.argv[portArg + 1] : (process.env.PORT ?? 4173));
 const host = process.argv.includes('--lan') ? '0.0.0.0' : process.env.HOST || '127.0.0.1';
 const store = openStore(resolve(root, process.env.FRAUD_DATA_FILE || '.data/studio.json'));
-const api = createApi(store, { adminToken: process.env.FRAUD_ADMIN_TOKEN || '' });
+const studio = createStudio(store, resolve(store.directory,'scene-art'));
+const api = createApi(store, { studio, adminToken: process.env.FRAUD_ADMIN_TOKEN || '' });
 const dist = resolve(root, 'dist');
 const mime = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp',
@@ -49,9 +55,10 @@ const server = createServer((req, res) => {
 
 if (!production) {
   const { createServer: createViteServer } = await import('vite');
-  vite = await createViteServer({ root, server: { middlewareMode: true, hmr: { server } }, appType: 'spa' });
+  vite = await createViteServer({ root, server: { middlewareMode: true, fs: { deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/.data/**'] }, hmr: { server } }, appType: 'spa' });
 }
 
 server.listen(port, host, () => {
+  studio.background();
   console.log(`反诈游戏工坊 http://${host === '0.0.0.0' ? '127.0.0.1' : host}:${port}`);
 });

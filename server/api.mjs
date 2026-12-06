@@ -2,7 +2,9 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { analyzeInput, buildGame, cleanConfig, validatePublicText } from '../src/engine.mjs';
-import { CASE_BY_ID, TEMPLATES } from '../src/data.mjs';
+import { CASE_BY_ID } from '../src/data.mjs';
+import { FORMATS, normalFormat } from '../src/micro.mjs';
+import { createStudio } from './studio.mjs';
 
 export function openStore(path) {
   let state = { games: {}, byHash: {}, sessions: {}, reports: [], feedback: [] };
@@ -13,7 +15,7 @@ export function openStore(path) {
   }
   mkdirSync(dirname(path), { recursive: true });
   return {
-    state,
+    state, directory:dirname(path),
     save() {
       writeFileSync(`${path}.new`, JSON.stringify(state, null, 2), 'utf8');
       renameSync(`${path}.new`, path);
@@ -52,8 +54,8 @@ function stats(state) {
   const sessions = Object.values(state.sessions);
   const completed = sessions.filter(session => session.complete);
   const playedByCase = new Map();
-  const byTemplate = TEMPLATES.map(template => {
-    const played = sessions.filter(session => session.templateId === template.id);
+  const byTemplate = FORMATS.map(template => {
+    const played = sessions.filter(session => normalFormat(session.templateId) === template.id);
     const finished = played.filter(session => session.complete);
     return { id: template.id, name: template.name, started: played.length, completed: finished.length,
       average: finished.length ? Math.round(finished.reduce((sum, s) => sum + s.score, 0) / finished.length) : null };
@@ -78,7 +80,7 @@ const validSessionId = /^(?:[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}|session-[\d
 const date = () => new Date().toISOString();
 const makeId = () => randomBytes(8).toString('base64url');
 
-export function createApi(store, { adminToken = '' } = {}) {
+export function createApi(store, { adminToken = '', studio = createStudio(store, store.directory) } = {}) {
   const { state, save } = store;
   return async function handle(req, res, path) {
     if (req.method === 'POST' && req.headers.origin) {
@@ -90,6 +92,23 @@ export function createApi(store, { adminToken = '' } = {}) {
     }
     try {
       if (req.method === 'GET' && path === '/api/status') return send(res, 200, { online: true });
+      if (req.method === 'GET' && path === '/api/alerts') return send(res,200,studio.alerts.items());
+      if (req.method === 'POST' && path === '/api/generate') return send(res,200,await studio.generate(await readBody(req)));
+      const art = path.match(/^\/api\/(art|images)\/([0-9a-f]{20})$/);
+      if (req.method === 'GET' && art) {
+        if (art[1] === 'art') return send(res,200,{status:studio.art.status(art[2])});
+        const image = studio.art.read(art[2]);
+        if (!image) return send(res,404,{error:'专属插图尚未就绪。'});
+        res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public, max-age=86400'});
+        res.end(image);
+        return;
+      }
+      if (req.method === 'POST' && path === '/api/admin/refresh') {
+        void studio.alerts.refresh().catch(()=>{});
+        return send(res,202,studio.alerts.status());
+      }
+      const alertReview = path.match(/^\/api\/admin\/alerts\/([a-f0-9]{18})$/);
+      if (req.method==='POST' && alertReview) return send(res,200,studio.alerts.review(alertReview[1],await readBody(req)));
       if (req.method === 'POST' && path === '/api/analyze') {
         const { text, sceneId } = await readBody(req);
         return send(res, 200, analyzeInput(text, sceneId));
@@ -103,7 +122,7 @@ export function createApi(store, { adminToken = '' } = {}) {
         }
         const game = buildGame(config);
         const id = makeId();
-        const status = game.requiresReview ? 'pending' : 'published';
+        const status = game.requiresReview && !studio.trusted(config) ? 'pending' : 'published';
         state.games[id] = { id, config, name: game.name, status, createdAt: date() };
         state.byHash[digest] = id;
         save();
@@ -113,7 +132,7 @@ export function createApi(store, { adminToken = '' } = {}) {
       if (req.method === 'GET' && requestedGame) {
         const game = state.games[requestedGame[1]];
         if (!game || game.status !== 'published') return send(res, 404, { error: '这份游戏尚未发布或已移除。' });
-        return send(res, 200, { id: game.id, config: game.config, name: game.name });
+        return send(res, 200, { id: game.id, config: game.config, name: game.name, source:game.source });
       }
       if (req.method === 'POST' && path === '/api/events') {
         const { sessionId, config, type, score, correct } = await readBody(req);
@@ -146,7 +165,7 @@ export function createApi(store, { adminToken = '' } = {}) {
         return send(res, 200, { ok: true });
       }
       if (req.method === 'GET' && path === '/api/admin') {
-        return send(res, 200, { stats: stats(state), reports: state.reports,
+        return send(res, 200, { stats: stats(state), reports: state.reports, pipeline:studio.status(), alerts:studio.alerts.pending(),
           queue: Object.values(state.games).filter(game => game.status !== 'published').reverse(),
           published: Object.values(state.games).filter(game => game.status === 'published').reverse().slice(0, 40) });
       }

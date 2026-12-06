@@ -2,16 +2,19 @@ import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   AUDIENCES, CASES, CASE_BY_ID, CATEGORY_BY_ID, DURATIONS, EXAMPLE_CONFIG, MODES, SCENES,
-  SCENE_BY_ID, TEMPLATES, TEMPLATE_BY_ID,
+  SCENE_BY_ID,
 } from './data.mjs';
-import { analyzeInput, buildGame, cleanConfig, recommendedTemplates } from './engine.mjs';
-import { CaseArt } from './pages.jsx';
+import { analyzeInput, cleanConfig, openScene } from './engine.mjs';
+import { defaultFormat, findTemplate, FORMATS, normalFormat, inferFormat } from './micro.mjs';
+import { PosterButton } from './rewards.jsx';
+import { CaseArt, SceneArt } from './pages.jsx';
 import { api, Button, Chip, copyText, Icon, Modal, PageHeader, toRoute } from './ui.jsx';
 
 const examples = [
-  '给初二学生讲游戏充值诈骗，5 分钟班会投屏',
+  '给初二学生做一个游戏充值诈骗的证据拼图',
   '社区活动做一次冒充客服退款的 3 分钟演练',
-  '企业培训：冒充领导转账，现场抢答',
+  '给老人做一个保健品诈骗游戏',
+  '企业员工用线索圆桌识别冒充领导转账',
 ];
 const steps = ['选题', '配置玩法', '预览与发布'];
 
@@ -38,14 +41,14 @@ function CasePicker({ selected, choose, scene }) {
 export function Workshop({ route, draft, saveDraft, onShare, notify }) {
   const selectedScene = SCENE_BY_ID[route.get('scene')] ?? SCENES[0];
   const initialCase = CASE_BY_ID[route.get('case')];
-  const presetTemplate = TEMPLATE_BY_ID[route.get('template')];
+  const presetTemplate = findTemplate(route.get('template'));
   const [step, setStep] = useState(draft ? 3 : initialCase ? 2 : 1);
   const [sourceMode, setSourceMode] = useState(initialCase || route.get('scene') ? 'cards' : 'phrase');
   const [prompt, setPrompt] = useState('');
   const [promptError, setPromptError] = useState('');
   const [fileName, setFileName] = useState('');
   const [config, setConfig] = useState(draft?.config ?? {
-    ...EXAMPLE_CONFIG, caseId: initialCase?.id ?? '', templateId: presetTemplate?.id ?? recommendedTemplates(initialCase)[0].id,
+    ...EXAMPLE_CONFIG, version:2, caseId: initialCase?.id ?? '', templateId: presetTemplate ? normalFormat(presetTemplate.id) : defaultFormat(initialCase?.id),
     sceneId: selectedScene.id, audience: selectedScene.audience, duration: 5, modeId: route.get('scene') === 'class' ? 'present' : 'solo',
     seed: Date.now() >>> 0, title: '', variants: {}, edits: {},
   });
@@ -53,13 +56,15 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
   const [matchedCases, setMatchedCases] = useState([]);
   const [ready, setReady] = useState(Boolean(draft));
   const [error, setError] = useState('');
-  const [showAll, setShowAll] = useState(false);
+  const [generating,setGenerating] = useState(false);
+  const [origin,setOrigin] = useState('');
+  const [artState,setArtState] = useState('');
   const [editing, setEditing] = useState(null);
   const [editText, setEditText] = useState('');
   const selected = CASE_BY_ID[config.caseId];
   const scene = SCENE_BY_ID[config.sceneId];
-  const suggestions = useMemo(() => recommendedTemplates(selected, config.modeId), [selected, config.modeId]);
-  const game = useMemo(() => ready && step === 3 ? buildGame(config) : null, [ready, step, config]);
+
+  const game = useMemo(() => ready && step === 3 ? openScene(config) : null, [ready, step, config]);
 
   function update(values) {
     setConfig(old => ({ ...old, ...values }));
@@ -67,25 +72,37 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
   }
 
   function choose(id) {
+    setOrigin('');
     const card = CASE_BY_ID[id];
-    update({ caseId: id, templateId: presetTemplate?.id ?? recommendedTemplates(card, config.modeId)[0].id, edits: {}, variants: {} });
+    update({ caseId: id, templateId: presetTemplate ? normalFormat(presetTemplate.id) : defaultFormat(card.id), story:undefined, edits: {}, variants: {} });
     setPromptError('');
   }
 
-  function interpret() {
-    if (!prompt.trim()) { setPromptError('先描述你想讲的骗局，或者从图鉴选择。'); return; }
-    const result = analyzeInput(prompt, config.sceneId);
-    setMatchedCases(result.matches);
-    const card = CASE_BY_ID[result.matches[0]];
-    if (!card) {
-      setPromptError('这段描述没有对应到已整理的案卡。可以换个关键词，或者打开「选案卡」。');
-      return;
-    }
-    const { sceneId, audience, duration, modeId } = result;
-    update({ sceneId, audience, duration, modeId, caseId: card.id,
-      templateId: presetTemplate?.id ?? recommendedTemplates(card, modeId)[0].id, edits: {}, variants: {} });
+  async function interpret() {
+    if (!prompt.trim()) { setPromptError('请描述你想演练的情景。'); return; }
+    setGenerating(true);
     setPromptError('');
-    setStep(2);
+    try {
+      const raw = prompt.trim();
+      const local = analyzeInput(raw,config.sceneId);
+      const forced = presetTemplate ? normalFormat(presetTemplate.id) : inferFormat(raw);
+      let result;
+      try {
+        result = await api('generate',{ text:raw, sceneId:config.sceneId, templateId:forced });
+      } catch (issue) {
+        if (issue.status === 400 || !local.matches.length) throw issue;
+        result = { config: { ...local, caseId:local.matches[0], templateId:forced ?? defaultFormat(local.matches[0]) }, origin:'library' };
+      }
+      const clean = cleanConfig({ ...config, ...result.config, version:2,
+        title:'', edits:{}, variants:{}, story:result.config.story });
+      setMatchedCases([...new Set([clean.caseId,...local.matches])]);
+      setConfig(clean);
+      persist(clean);
+      setReady(true);
+      setOrigin(result.origin === 'ollama' ? '本地 AI 编排' : result.matched===false ? '未命中主题 · 已选同场景示例' : '案卡库快速生成');
+      setStep(3);
+    } catch (issue) { setPromptError(issue.message); }
+    finally { setGenerating(false); }
   }
 
   async function loadText(event) {
@@ -130,11 +147,8 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
     setEditing(index); setEditText(config.edits[index] || game.rounds[index].context); setError('');
   }
 
-  const templatesToShow = showAll ? TEMPLATES
-    : [...suggestions, ...(!suggestions.some(template => template.id === config.templateId) ? [TEMPLATE_BY_ID[config.templateId]] : [])];
-
   return <div className="container inner-page workshop-page">
-    <PageHeader title="生成工坊" description="选一个骗局，配一套玩法，几步就能把反诈小游戏带到现场。"
+    <PageHeader title="一句话创作工坊" description="说说想给谁讲哪种骗局，生成 1～2 分钟的互动情景、讲解卡和宣传海报。"
       icon="spark" color="sky" />
     <ol className="steps">
       {steps.map((name, index) => <li key={name} className={`${step === index + 1 ? 'current' : ''} ${step > index + 1 ? 'done' : ''}`}>
@@ -162,13 +176,13 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
               <button key={item} onClick={() => { setPrompt(item); setPromptError(''); }}><Icon name="plus" size={13} />{item}</button>)}</div>
               : <label className="file-drop"><Icon name="file" /><span>{fileName || '选择 TXT 或 Markdown 文件'}</span>
                 <input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={loadText} /></label>}
-            <p className="field-note">系统从内容库找相似情境，生成结果使用虚构素材。</p>
+            <p className="field-note">系统按案卡选择玩法，使用虚构人物。请先移除个人信息。</p>
           </>}
           {promptError && <p className="error-text" role="alert">{promptError}</p>}
           <div className="panel-actions">
             <Button href="#/library" variant="plain" icon="book">先看看图鉴</Button>
             {sourceMode === 'cards' ? <Button disabled={!selected} onClick={() => setStep(2)} end="arrow">下一步</Button>
-              : <Button onClick={interpret} icon="spark" end="arrow">识别并继续</Button>}
+              : <Button onClick={interpret} disabled={generating} icon="spark" end="arrow">{generating ? '正在编排情景…' : '一键生成游戏'}</Button>}
           </div>
         </>}
         {step === 2 && <>
@@ -183,7 +197,7 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
               {SCENES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
             <label className="field-label">参与人群<select value={config.audience} onChange={event => update({ audience: event.target.value })}>
               {AUDIENCES.map(item => <option key={item}>{item}</option>)}</select></label>
-            <label className="field-label">活动时长<select value={config.duration} onChange={event => update({ duration: Number(event.target.value) })}>
+            <label className="field-label">活动时长（含讲解）<select value={config.duration} onChange={event => update({ duration: Number(event.target.value) })}>
               {DURATIONS.map(item => <option key={item} value={item}>{item} 分钟</option>)}</select></label>
           </div>
           <h3 className="field-title">互动方式</h3>
@@ -191,11 +205,10 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
             {MODES.map(item => <button key={item.id} className={`mode-button ${config.modeId === item.id ? 'selected' : ''}`}
               aria-pressed={config.modeId === item.id} onClick={() => update({ modeId: item.id })}><Icon name={item.icon} />{item.label}</button>)}
           </div>
-          <div className="subheading"><h3>游戏模板</h3><button className="text-link" onClick={() => setShowAll(!showAll)}>
-            {showAll ? '只看推荐' : `展开全部 ${TEMPLATES.length} 个`} <Icon name={showAll ? 'back' : 'down'} size={15} /></button></div>
+          <div className="subheading"><h3>情景玩法</h3><span>每局 1～2 分钟</span></div>
           <div className="template-picker" role="group" aria-label="选择游戏模板">
-            {templatesToShow.map(template => <button key={template.id} aria-pressed={config.templateId === template.id}
-              onClick={() => update({ templateId: template.id })} className={`template-pick ${config.templateId === template.id ? 'selected' : ''}`}>
+            {FORMATS.map(template => <button key={template.id} aria-pressed={config.templateId === template.id}
+              onClick={() => update({ templateId: template.id, story: template.id === config.templateId ? config.story : undefined })} className={`template-pick ${config.templateId === template.id ? 'selected' : ''}`}>
               <span className={`pick-icon tone-${template.color}`}><Icon name={template.icon} size={20} /></span>
               <span><strong>{template.name}</strong><small>{template.action}</small></span>
               {config.templateId === template.id && <Icon name="check" size={19} />}
@@ -206,15 +219,18 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
             <Button icon="spark" end="arrow" onClick={generate}>生成这局游戏</Button></div>
         </>}
         {game && <>
-          <div className="preview-title"><div><Chip color="lime">草稿已保存</Chip><h2>{game.name}</h2></div>
+          <div className="preview-title"><div><Chip color="lime">{origin ? origin + ' · ' : ''}草稿已保存</Chip><h2>{game.name}</h2></div>
             <button className="text-link" onClick={() => { setEditing('title'); setEditText(config.title || game.name); setError(''); }}>修改标题</button></div>
           <div className="preview-actions">
             <Button icon="play" href={toRoute('preview', { draft: draftId })}>试玩游戏</Button>
             <Button variant="outline" icon="monitor" href={toRoute('preview', { draft: draftId, present: 1 })}>投屏</Button>
             <Button variant="outline" icon="clipboard" href={toRoute('guide', { draft: draftId })}>讲解卡</Button>
+            <PosterButton game={game} notify={notify}/>
             <Button variant="lime" icon="qr" onClick={() => onShare({ id: draftId, config })}>发布分享</Button>
           </div>
-          <div className="subheading"><h3>关卡预览</h3><span>{game.rounds.length} 道互动</span></div>
+          <div className="mh-preview"><SceneArt game={game} onState={setArtState}/><div><strong>{game.template.name} · 1～2 分钟</strong><p>{game.rounds[0].context}</p><small>{game.template.action}</small>
+            {artState && <small className="mh-art-status" role="status">{{queued:'专属插图已排队，原画版可以先玩',working:'专属插图绘制中，完成后自动切换',ready:'专属场景已就绪',missing:'当前使用原案卡插图'}[artState]}</small>}</div></div>
+          <div className="subheading"><h3>关卡预览</h3><span>{game.rounds.length} 步演练</span></div>
           <div className="round-preview-list">{game.rounds.map((round, index) => <details key={round.id} className="round-preview">
             <summary><span className="step-marker">{index + 1}</span><strong>{round.question}</strong><Icon name="down" size={16} /></summary>
             <div className="round-preview-body"><p>{round.context}</p>
@@ -222,7 +238,7 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
               <div className="button-row">
                 <Button variant="outline" onClick={() => editRound(index)}>修改情境</Button>
                 <Button variant="plain" icon="repeat" onClick={() => applyEdits({ ...config,
-                  variants: { ...config.variants, [index]: ((config.variants[index] || 0) + 1) % 100 } })}>重生成此题</Button>
+                  variants: { ...config.variants, [index]: ((config.variants[index] || 0) + 1) % 100 } })}>换个表述</Button>
               </div>
             </div>
           </details>)}</div>
@@ -241,10 +257,10 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
               {item.label}<Icon name="next" size={16} /></button>)}</div>}
         </div>
         <div className="aside-note"><Icon name="filecheck" size={21} /><div><strong>生成后一起拿到</strong>
-          <p>可试玩的小游戏、主持人讲解卡、讨论问题和课后群文案。</p></div></div>
+          <p>可试玩的小游戏、主持人讲解卡、宣传海报和课后群文案。</p></div></div>
       </aside>
     </div>
-    {editing !== null && <Modal title={editing === 'title' ? '编辑作品标题' : '编辑此题情境'} close={() => { setEditing(null); setError(''); }}>
+    {editing !== null && <Modal title={editing === 'title' ? '编辑作品标题' : '编辑这一步的情境'} close={() => { setEditing(null); setError(''); }}>
       <label className="field-label" htmlFor="edit-text">{editing === 'title' ? '作品标题' : '情境文字'}</label>
       {editing === 'title' ? <input id="edit-text" value={editText} maxLength={48} onChange={event => setEditText(event.target.value)} />
         : <textarea id="edit-text" value={editText} maxLength={100} onChange={event => setEditText(event.target.value)} />}
@@ -286,7 +302,7 @@ export function ShareDialog({ draft, close, onPublished, notify }) {
         <div className="modal-actions end"><Button href="#/admin" onClick={close} end="arrow">打开审核台</Button></div>
       </> : <>
         <div className="share-preview"><img src={state.qr} width="190" height="190" alt="打开已发布游戏的二维码" />
-          <div><Chip color="lime">已发布</Chip><h3>{buildGame(draft.config).name}</h3>
+          <div><Chip color="lime">已发布</Chip><h3>{openScene(draft.config).name}</h3>
             <p>扫码即可打开试玩。分享链接会保留当前的案卡、玩法和关卡配置。</p>
             {/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && <small>本机地址适合当前设备试玩。手机扫码请从局域网或部署地址发布。</small>}
             <a className="text-link" href={state.qr} download="反诈小游戏二维码.png">下载二维码 <Icon name="download" size={15} /></a>
@@ -294,6 +310,7 @@ export function ShareDialog({ draft, close, onPublished, notify }) {
         </div>
         <label className="field-label">试玩链接<input readOnly value={state.link} onFocus={event => event.target.select()} /></label>
         <div className="modal-actions end"><Button variant="outline" href={`#/play/${state.id}`} onClick={close} icon="play">打开链接</Button>
+          <PosterButton game={openScene(draft.config)} qr={state.qr} notify={notify}/>
           <Button icon="copy" onClick={async () => { try { await copyText(state.link); notify('已复制试玩链接。'); } catch (issue) { notify(issue.message); } }}>复制链接</Button></div>
       </>}
   </Modal>;

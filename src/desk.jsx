@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CASE_BY_ID, LIBRARY_DATE, SITE_NAME, SOURCES } from './data.mjs';
-import { buildGame, teachingPack } from './engine.mjs';
+import { CASES, CASE_BY_ID, LIBRARY_DATE, SITE_NAME, SOURCES } from './data.mjs';
+import { openScene, teachingPack } from './engine.mjs';
 import { api, Button, Chip, copyText, Empty, Icon, Modal, PageHeader, prettyDate, toRoute } from './ui.jsx';
 
 export function Guide({ game, playHref, notify }) {
@@ -56,7 +56,7 @@ export function Guide({ game, playHref, notify }) {
           <div className="ga-title">
             <h1>{game.case.name}</h1>
             <span className="ga-tag">{game.template.name}</span>
-            <div className="ga-meta"><span>{game.category}</span><span>{game.config.duration} 分钟</span><span>{game.config.audience}</span></div>
+            <div className="ga-meta"><span>{game.category}</span><span>含讲解 {game.config.duration} 分钟</span><span>{game.config.audience}</span></div>
             <div className="ga-meter" aria-hidden="true"><i /></div>
           </div>
           <div className="ga-card">
@@ -83,14 +83,14 @@ export function Guide({ game, playHref, notify }) {
           <div><ol className="ga-num">{pack.topics.map(item => <li key={item}>{item}</li>)}</ol></div>
           <div><p className="ga-copyline">{pack.copy}</p></div>
           <div className="ga-src"><p><a href={game.source.url} target="_blank" rel="noreferrer">{game.source.label}</a></p>
-            <p>整理日期：{LIBRARY_DATE}</p><p>可投屏 · 可打印 · 单页讲解</p></div>
+            <p>来源日期　{game.source.date || LIBRARY_DATE}</p><p>可投屏 · 可打印 · 单页讲解</p></div>
         </div>
       </section>
       <div className="ga-strip" aria-hidden="true">
         <figure>{game.case.art !== null
           ? <div className={`case-panel case-panel-${game.case.art}`} />
           : <img src={`/art/cases/${game.case.id}.webp`} alt="" />}<figcaption>案卡</figcaption></figure>
-        <figure><img src={`/art/templates/${game.template.id}.webp`} alt="" /><figcaption>玩法</figcaption></figure>
+        <figure><img src={`/art/templates/${game.template.cover || game.template.id}.webp`} alt="" /><figcaption>玩法</figcaption></figure>
         <figure className="ga-strip-brand"><img src="/logo.png" alt="" /><figcaption>工坊</figcaption></figure>
       </div>
       <footer className="ga-foot"><span>{SITE_NAME}</span></footer>
@@ -126,6 +126,22 @@ export function Admin({ notify }) {
   }
 
   const data = state.data;
+  const monitoring = tab==='alerts' && data?.pipeline?.feed?.running;
+  useEffect(() => {
+    if (!monitoring) return;
+    const timer=setInterval(()=>void refresh(),3000);
+    return ()=>clearInterval(timer);
+  },[monitoring,token]);
+
+  async function updateAlert(id,action,caseId) {
+    setBusy(true);
+    try {
+      await api(id ? 'admin/alerts/'+id : 'admin/refresh',{action,caseId},token);
+      notify(!id?'正在检查公开预警。':action==='approve'?'已发布到最新骗局和钻石加练。':'已忽略，重复采集时将跳过。');
+      await refresh();
+    } catch (issue) { notify(issue.message); }
+    finally { setBusy(false); }
+  }
   return <div className="container inner-page">
     <PageHeader title="内容审核台" description="复核自定义情境、处理纠错，并查看匿名试玩数据。" color="lilac" icon="filecheck" />
     {state.loading && <p role="status">正在载入审核台…</p>}
@@ -149,9 +165,38 @@ export function Admin({ notify }) {
         ].map(([label, value, icon]) => <div className="panel stat-tile" key={label}><Icon name={icon} /><span>{label}</span><strong>{value}</strong></div>)}
       </div>
       <div className="tab-row desk-tabs">
-        {['queue', 'reports', 'stats', 'live'].map(id => <button key={id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>
-          {{ queue: '作品审核', reports: '内容纠错', stats: '试玩数据', live: '已发布' }[id]}</button>)}
+        {['queue', 'alerts', 'reports', 'stats', 'live'].map(id => <button key={id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>
+          {{ queue: '作品审核', alerts:'预警采集', reports: '内容纠错', stats: '试玩数据', live: '已发布' }[id]}</button>)}
       </div>
+      {tab === 'alerts' && data.pipeline && <div className="work-list">
+        <section className="work-card"><div className="work-info">
+          <h3>公开预警采集</h3>
+          <p>{monitoring?'正在读取和核对公开栏目…':data.pipeline.feed.offline?'本次采集未连通，保留已发布的内容。':
+            data.pipeline.feed.checkedAt?'上次采集 '+prettyDate(data.pipeline.feed.checkedAt)+' · 可用栏目 '+data.pipeline.feed.available+'/'+data.pipeline.feed.sources+' · 新增 '+data.pipeline.feed.added+' 条'+(data.pipeline.feed.reprocessed?' · AI 复核了 '+data.pipeline.feed.reprocessed+' 条':''):'尚未完成采集'}</p>
+          <p>{data.pipeline.model.model}　{data.pipeline.model.warming?'正在预热，案卡库可用':data.pipeline.model.online?'已连接':'未就绪，使用案卡库'}　·　专属插图待处理 {data.pipeline.art.queued} 张</p>
+        </div><Button disabled={busy||monitoring} onClick={()=>updateAlert()} icon="repeat">立即采集</Button></section>
+        {data.alerts.map(item=><form className="work-card report-card" key={item.id} onSubmit={event=>{
+          event.preventDefault(); void updateAlert(item.id,'approve',new FormData(event.currentTarget).get('caseId'));
+        }}>
+          <div className="work-info">
+            <div className="meta-row"><Chip color="yellow">{item.reason}</Chip>{item.source} · {item.date}</div>
+            <h3>{item.title}</h3><p>{item.summary}</p>
+            <a className="text-link" href={item.url} target="_blank" rel="noreferrer">核对原文 <Icon name="external" size={14}/></a>
+            {item.reason!=='请匹配案卡' && <details className="review-block"><summary>查看演练内容</summary>
+              <p>{item.config.story?.intro || CASE_BY_ID[item.caseId].hook}</p>
+              {item.config.story && <p>{item.config.story.sender}　{item.config.story.line}　{item.config.story.mistake}</p>}
+              <p>{item.redFlag || CASE_BY_ID[item.caseId].flags[0]}　{item.advice || CASE_BY_ID[item.caseId].steps[0]}</p>
+            </details>}
+            <label className="field-label">匹配案卡<select name="caseId" defaultValue={item.reason==='请匹配案卡'?'':item.caseId} required>
+              <option value="" disabled>选择一个对应的题材</option>
+              {CASES.map(card=><option key={card.id} value={card.id}>{card.name}</option>)}
+            </select></label>
+          </div>
+          <Button variant="outline" disabled={busy} type="button" onClick={()=>updateAlert(item.id,'decline')}>忽略</Button>
+          <Button type="submit" disabled={busy} icon="check">确认发布</Button>
+        </form>)}
+        {!data.alerts.length && <Empty title="暂时没有待核对的预警" description="高风险内容和未确认的新变体会先在这里等待复核。" />}
+      </div>}
       {tab === 'queue' && (data.queue.length ? <div className="work-list">{data.queue.map(game => <article className="work-card" key={game.id}>
         <div className="work-icon tone-yellow"><Icon name="filecheck" size={25} /></div>
         <div className="work-info"><Chip color="yellow">{game.status === 'declined' ? '已退回' : '待复核'}</Chip><h3>{game.name}</h3><p>{prettyDate(game.createdAt)}</p></div>
@@ -173,8 +218,8 @@ export function Admin({ notify }) {
               <span>{item.started}</span><span>{item.completed}</span><span>{item.average ?? '—'}</span></div>)}</div></section>
         <section className="panel guide-card"><h2>易错案卡</h2>
           <p className="muted">试玩满意度 · {data.stats.satisfaction == null ? '暂无反馈' : `${data.stats.satisfaction} / 5`}</p>
-          {data.stats.mistakes.length ? <ul>{data.stats.mistakes.map(item => <li key={item.name}>{item.name} · {item.misses} / {item.rounds} 次答错</li>)}</ul>
-            : <p>出现错题后，相关案卡会显示在这里。</p>}</section>
+          {data.stats.mistakes.length ? <ul>{data.stats.mistakes.map(item => <li key={item.name}>{item.name} · {item.misses} / {item.rounds} 次操作失误</li>)}</ul>
+            : <p>出现操作失误后，相关案卡会显示在这里。</p>}</section>
       </div>}
       {tab === 'live' && (data.published.length ? <div className="work-list">{data.published.map(game => <article className="work-card" key={game.id}>
         <div className="work-info"><Chip color="lime">已发布</Chip><h3>{game.name}</h3></div>
@@ -184,7 +229,8 @@ export function Admin({ notify }) {
     {checking && <Modal title="复核自定义内容" close={() => setChecking(null)} width="modal-wide">
       <h3>{checking.name}</h3>
       <p>核对是否包含个人信息、可执行的诈骗指令或误导性建议。</p>
-      {buildGame(checking.config).rounds.map(round => <div className="review-block" key={round.id}><strong>{round.question}</strong>
+      {checking.config.story && <div className="review-block"><strong>场景素材与反馈</strong><p>{Object.entries(checking.config.story).filter(([key])=>key!=='artId').map(([,value])=>value).join(' · ')}</p></div>}
+      {openScene(checking.config).rounds.map(round => <div className="review-block" key={round.id}><strong>{round.question}</strong>
         <p>{round.context}</p></div>)}
       <div className="modal-actions end"><Button variant="outline" disabled={busy} onClick={() => review(checking.id, 'decline')}>退回调整</Button>
         <Button disabled={busy} icon="check" onClick={() => review(checking.id, 'approve')}>审核通过</Button></div>
