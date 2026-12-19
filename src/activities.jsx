@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import {
-  ArrowRight, BookUser, Camera, Check, CircleHelp, Clock3, CreditCard, Eraser, Eye, EyeOff,
+  ArrowRight, BookUser, Camera, Clock3, CreditCard, Eraser,
   FileText, Flag, House, IdCard, KeyRound, Link2, LockKeyhole, MessageSquare,
-  Puzzle, RotateCw, ScanLine, ShieldCheck, Smartphone, Undo2, Users, Waypoints,
+  Puzzle, ScanLine, ShieldCheck, Smartphone, Undo2, Users, Waypoints,
 } from 'lucide-react';
 import { CaseArt } from './pages.jsx';
 import { tierIndex } from './micro.mjs';
@@ -73,16 +73,15 @@ function Fragment({game,piece,cols,rows}) {
   </span>;
 }
 function PuzzleBoard({game,variety,pass}) {
-  const [{cols,rows,order}]=useState(()=>puzzleFor(tierIndex(game.case.id),deal(game,variety)));
+  const [{cols,rows,order}]=useState(()=>puzzleFor(Math.min(3,tierIndex(game.case.id)+2),deal(game,variety)));
   const [tiles,setTiles]=useState(order);
   const [picked,setPicked]=useState(null);
-  const [show,setShow]=useState(false);
   const [moves,setMoves]=useState(0);
   const count=tiles.filter((v,i)=>i===v).length;
   const solved=count===tiles.length;
   function swap(a,b) {
-    if(show || a===b) return;
-    const next=swapTiles(tiles,Number(a),Number(b));
+    if(a===b) return;
+    const next=swapTiles(tiles,Number(a),Number(b),false);
     if(next!==tiles) { setTiles(next); setMoves(n=>n+1); }
     setPicked(null);
   }
@@ -94,30 +93,26 @@ function PuzzleBoard({game,variety,pass}) {
   }
   return <div className={'act-board act-puzzle'+(solved?' solved':'')}>
     <BoardBar title="证据拼图" icon={Puzzle}>
-      <span className="act-meter" role="status">已归位 {count} / {tiles.length}</span>
-      {!solved && <button className="act-tool" onClick={()=>{setPicked(null);setShow(!show);}} aria-pressed={show}>
-        {show?<EyeOff/>:<Eye/>}{show?'继续拼图':'查看原图'}</button>}
+      <span className="act-meter" role="status">{moves} 次换位</span>
     </BoardBar>
     <div className="act-puzzle-body">
       <div className="act-pieces" {...handlers} style={{'--cols':cols,'--rows':rows}}>
         {tiles.map((piece,i)=>{
-          const done=i===piece;
+          const done=solved;
           const dragging=motion?.from===String(i);
           return <button key={i} className={'act-tile'+(done?' placed':'')+(motion?.to===String(i)?' over':'')}
-            data-end={i} onClick={()=>pick(i)} disabled={done || show} aria-pressed={picked===i}
-            aria-label={`第${Math.floor(i/cols)+1}行第${i%cols+1}列，${done?'已归位':'碎片 '+(piece+1)}`}>
+            data-end={i} onClick={()=>pick(i)} disabled={done} aria-pressed={picked===i}
+            aria-label={`第${Math.floor(i/cols)+1}行第${i%cols+1}列，${done?'已归位':'碎片'}`}>
             <Fragment game={game} cols={cols} rows={rows} piece={piece}/>
-            {done && !solved && <i><Check/></i>}
             {dragging && <span className="act-floating" style={{transform:`translate(${motion.dx}px,${motion.dy}px) rotate(-3deg)`}}>
               <Fragment game={game} cols={cols} rows={rows} piece={piece}/></span>}
           </button>;
         })}
-        {show && <div className="act-reference" onClick={()=>setShow(false)}><Fragment game={game} cols={1} rows={1} piece={0}/></div>}
       </div>
     </div>
     <footer className="act-foot">
-      <span role="status">{solved?'截图完整 · 换位 '+moves+' 次':show?'对照图 · 点击图片返回':picked!==null?'再点另一块，交换位置':'拖动或点选两块 · 归位后锁定'}</span>
-      {solved ? <Target onClick={pass}>提取线索</Target> : <span className="act-steps">{moves} 次换位</span>}
+      <span role="status">{solved?'画面复原':'现场碎片'}</span>
+      {solved ? <Target onClick={pass}>提取线索</Target> : <button className="act-tool" onClick={()=>{setTiles(order);setPicked(null);}}><Undo2/>重置</button>}
     </footer>
   </div>;
 }
@@ -182,7 +177,7 @@ function Roundtable({game,variety,pass,fail}) {
       </div>
     </div>
     <footer className="act-foot">
-      <span role="status">{picked?'再点另一侧的卡片':count===3?'可重连，核对后锁定':'点两侧卡片或拖线配对'}</span>
+      <span role="status">{count===3?'已连线':'待连线'}</span>
       <Target disabled={count!==3} onClick={check}>核对连线</Target>
     </footer>
   </div>;
@@ -220,7 +215,7 @@ function PrivacyBoard({game,variety,pass,fail}) {
     if(leaks.length) {
       const fields=leaks.map(field=>field.label).join('、');
       fail({action:'你的求证截图还露出了'+fields+'。',fix:'划过「'+leaks[0].label+'」等私密字段，把它们遮住。'});
-    } else if(lost.length) setNotice('还原「'+lost[0].label+'」等公开线索');
+    } else if(lost.length) setNotice('材料不完整');
     else pass();
   }
   return <div className="act-board act-privacy">
@@ -239,7 +234,7 @@ function PrivacyBoard({game,variety,pass,fail}) {
       </div>
     </div>
     <footer className="act-foot">
-      <span role="status">{notice || (covered.length?'已遮住 '+covered.length+' 处 · 再点还原':'模拟群聊 · 不会真的发送')}</span>
+      <span role="status">{notice || ('涂黑 '+covered.length+' 处')}</span>
       <Target onClick={check}>检查副本</Target>
     </footer>
   </div>;
@@ -253,38 +248,34 @@ const ports=mask=>['上','右','下','左'].filter((_,i)=>mask&(1<<i)).join('、
 function WireBoard({game,variety,pass,fail}) {
   const [board]=useState(()=>wireFor(tierIndex(game.case.id),deal(game,variety)));
   const [tiles,setTiles]=useState(board.tiles);
-  const [hint,setHint]=useState(null);
   const {cols,source,target,decoy}=board;
   const trace=traceWire(board,tiles);
   const connected=trace.status!=='open';
-  const status=trace.status==='safe'?'已接到原渠道':trace.status==='decoy'?'接到了随附入口':'点格子转动线路';
+  const status=connected?'线路接通':'未接通';
   function turn(i) {
     setTiles(old=>old.map((t,index)=>i===index?turnTile(t):t));
-    setHint(null);
   }
-  return <div className={'act-board act-wire '+trace.status}>
+  return <div className="act-board act-wire">
     <BoardBar title="安全接线" icon={Waypoints}>
-      <button className="act-tool" onClick={()=>{setTiles(board.tiles);setHint(null);}}><Undo2/>重置</button>
-      <button className="act-tool" onClick={()=>setHint(board.path.find(i=>tiles[i]!==board.solution[i])??null)}><CircleHelp/>提示</button>
+      <button className="act-tool" onClick={()=>{setTiles(board.tiles);}}><Undo2/>重置</button>
     </BoardBar>
     <div className="act-network">
       <div className="act-terminal source" style={{gridRow:source+1}}><Smartphone/><strong>我的设备</strong></div>
       <div className="act-circuit" style={{'--cols':cols}}>
         {tiles.map((mask,i)=>{
           const live=trace.live.includes(i);
-          return <button key={i} onClick={()=>turn(i)} data-tile={i} className={(live?'powered ':'')+(hint===i?'hint':'')}
+          return <button key={i} onClick={()=>turn(i)} data-tile={i} className={live?'powered':''}
             aria-label={`第${Math.floor(i/cols)+1}行第${i%cols+1}列，连接${ports(mask)}${live?'，已通电':''}，点击旋转`}>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
               <path className="tube" d={paths[mask]}/><path className="core" d={paths[mask]}/>
             </svg>
-            {hint===i && <i><RotateCw/></i>}
           </button>;
         })}
       </div>
-      <div className={'act-terminal destination'+(trace.exit===target?' linked':'')} style={{gridRow:target+1}}><ShieldCheck/><small>原渠道</small><strong>{game.scene.channel}</strong></div>
-      <div className={'act-terminal destination other'+(trace.exit===decoy?' linked':'')} style={{gridRow:decoy+1}}><Link2/><small>随附入口</small><strong>对方发来</strong></div>
+      <div className={'act-terminal destination'+(trace.exit===target?' linked':'')} style={{gridRow:target+1}}><ShieldCheck/><small>通讯簿</small><strong>{game.scene.channel}</strong></div>
+      <div className={'act-terminal destination'+(trace.exit===decoy?' linked':'')} style={{gridRow:decoy+1}}><Link2/><small>会话</small><strong>{game.scene.sender}</strong></div>
     </div>
-    <footer className="act-foot"><span role="status">{hint!==null?'旋转标记格，让线接通':status}</span>
+    <footer className="act-foot"><span role="status">{status}</span>
       <Target disabled={!connected} onClick={()=>trace.status==='safe'?pass():fail()}>发起核实</Target>
     </footer>
   </div>;

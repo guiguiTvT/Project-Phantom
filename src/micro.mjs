@@ -2,10 +2,10 @@ import { dialogue } from './dialogue.mjs';
 import { CASE_BY_ID, CATEGORY_BY_ID, SOURCES, TEMPLATE_BY_ID } from './data.mjs';
 
 export const FORMATS = [
-  { id:'clues', name:'漫画找破绽', icon:'search', color:'lime', action:'观察画面，放大物件，标记两处破绽', detail:'翻看画面里的物件，分清哪些细节只是装饰，哪些才暴露了骗局。', demo:'game-skin' },
-  { id:'chat', name:'拟真手机', icon:'smartphone', color:'sky', action:'查资料、挂断或举报，再自己找人核实', detail:'在模拟手机上查看陌生人的资料，试着追问，看看对方会怎么催你。', demo:'refund' },
-  { id:'evidence', cover:'ai', name:'真假对照', icon:'scan', color:'lilac', action:'对照两份材料，在来件中圈出两处差异', detail:'标题可以照抄，办理渠道和要求却变了。把两份材料逐行对照。', demo:'class-fee' },
-  { id:'transfer', name:'危机反应', icon:'timer', color:'peach', action:'在倒计时内，用盾牌拦下危险操作', detail:'共享屏幕、转账或授权即将生效。看清请求，及时按下拦截键。', demo:'share-screen' },
+  { id:'clues', name:'漫画找破绽', icon:'search', color:'lime', action:'观察画面，放大物件，标记两处破绽', detail:'翻看画面里的物件，分清哪些细节只是装饰，哪些才暴露了骗局。', demo:'health' },
+  { id:'chat', name:'拟真手机', icon:'smartphone', color:'sky', action:'查资料、结束会话，再封存记录', detail:'在模拟手机上查看陌生人的资料，试着追问，看看对方会怎么催你。', demo:'refund' },
+  { id:'evidence', cover:'ai', name:'真假对照', icon:'scan', color:'lilac', action:'对照两份材料，在来件中圈出全部差异', detail:'标题可以照抄，办理渠道和要求却变了。把两份材料逐行对照。', demo:'class-fee' },
+  { id:'transfer', name:'危机反应', icon:'timer', color:'peach', action:'连续判断六项请求，决定拦截或放行', detail:'共享屏幕、转账或授权即将生效。辨别日常请求和异常授权。', demo:'share-screen' },
   { id:'puzzle', cover:'evidence', name:'证据拼图', icon:'layers', color:'yellow', action:'交换碎片，拼出对方的要求', detail:'被打乱的截图藏着关键要求。沿画面拼合碎片，读出对方真正想让你做的事。', demo:'job' },
   { id:'roles', name:'线索圆桌', icon:'users', color:'rose', action:'把三方发言连到对应的记录', detail:'谁在联系你，事情是否属实，正常流程怎么走？用三根线把发言和独立记录连起来。', demo:'boss' },
   { id:'privacy', cover:'branch', name:'隐私打码', icon:'shield', color:'sky', action:'划过隐私打码，留下求证线索', detail:'发给别人求证前，给截图副本打码。别让自己的身份、账号和验证码一起外泄。', demo:'password' },
@@ -15,7 +15,7 @@ export const FORMATS = [
 export const findTemplate = id => FORMATS.find(item => item.id === id)
   ?? (Object.hasOwn(TEMPLATE_BY_ID,id) ? TEMPLATE_BY_ID[id] : undefined);
 export const TIERS = [
-  { name: '青铜', label: '破绽明显', tip: '从画面和消息里发现异常', color: '#ffcc9c',
+  { name: '青铜', label: '初入现场', tip: '走进不同的生活场景', color: '#ffcc9c',
     ids: ['game-skin','quiz-prize','job','game-recharge','qr-gift','fake-shop','health','tour','idol'] },
   { name: '白银', label: '真假难辨', tip: '把收到的消息和原记录对照', color: '#dce8fa',
     ids: ['package','refund','class-fee','scholarship','remote-app','etc','pension','airline','credit'] },
@@ -115,7 +115,7 @@ function actionsFor(id,format) {
   if (format==='clues' && ['quiz-prize','tour','job','health','fake-shop'].includes(id)) return [format,'chat','verify'];
   if (format==='clues' && tierIndex(id)>=2) return [format,'evidence','verify'];
   if (format==='evidence' && !['scholarship','pension','airline'].includes(id)) return [format,'transfer','verify'];
-  if (format==='chat' && tierIndex(id)>=2) return [format,'transfer','verify'];
+  if (format==='chat')return [format,'verify',tierIndex(id)>=2?'transfer':'privacy'];
   if (format==='transfer' && ['membership','phishing','police','remote-app','password'].includes(id)) return [format,'evidence','verify'];
   return [format,'verify','archive'];
 }
@@ -131,19 +131,19 @@ export function microGame(config) {
   const labels={puzzle:'拼回原始截图',roles:'串起三方线索',privacy:'给截图打码',wire:'接通可信渠道',clues:'圈出两处异常',chat:'查看消息来源',evidence:'核对两份材料',transfer:'拦下危险请求',verify:'从原渠道核实',archive:'留好证据'};
   const nextContext={
     privacy:'你想把经过发到群里提醒大家。只处理截图副本，保留能说明问题的内容。',
-    verify:template.id==='wire' ? '线路已接通。请在模拟手机上打开「'+prop.channel+'」，确认对方说的事。' : story.intro ? '对方自称「'+(story.sender || prop.sender)+'」。从你信任的渠道确认这件事。' : card.exhibit, archive:prop.result+'。留下记录，方便之后说明经过。',
+    verify:template.id==='wire' ? '线路已接通，等待「'+prop.channel+'」的回复。' : story.intro ? '对方自称「'+(story.sender || prop.sender)+'」。从你信任的渠道确认这件事。' : card.exhibit, archive:prop.result+'。留下记录，方便之后说明经过。',
     chat:'「'+(story.sender || prop.sender)+'」发来了私信。看看对方接下来怎么说。',
     transfer:'手机弹出一项待处理的请求。先看清对方想让你做什么。',
     evidence:'现在把收到的材料和原渠道记录放在一起，看看哪里对不上。',
   };
   const direction={
-    verify:'操作模拟手机，从原来的渠道查证', archive:'点选或拖动记录，把它保存在合适的位置',
+    verify:'通过独立渠道确认消息是否属实', archive:actions.includes('chat')?'处理截图中的私密信息':'整理原始记录并封存',
     ...Object.fromEntries(FORMATS.map(f=>[f.id,f.action])),
   };
   const success={
     puzzle:'截图已复原，关键要求现身',roles:'三份记录对上了',privacy:'副本已脱敏，原件仍保留',wire:'已接通「'+prop.channel+'」',
     clues:'找到两处破绽',chat:'已中止可疑联系',transfer:'已拦下危险操作',
-    evidence:'两处差异都找到了',verify:prop.result,archive:'证据已保存',
+    evidence:'差异都找到了',verify:prop.result,archive:'证据已保存',
   };
   const explanations={
     puzzle:'对方借「'+prop.object+'」提出「'+prop.request+'」。先别照做，核对原渠道的办理要求。',
@@ -171,8 +171,8 @@ export function microGame(config) {
   const marks = [
     { id:'offer', pos:a, name:story.caption || prop.object, detail:story.clue1 || card.flags[0], risk:true },
     { id:'request', pos:b, name:prop.request, detail:story.clue2 || card.flags[1], risk:true },
-    { id:'time', pos:neutral[0], name:'收到时间', detail:'今天 15:42。时间只能说明何时收到消息。', risk:false },
-    { id:'picture', pos:neutral[1], name:'人物配图', detail:'常见的宣传配图，单凭外观无法判断来意。', risk:false },
+    { id:'time', pos:neutral[0], name:'收到时间', detail:'今天 15:42。前一次联系在 14:30。', risk:false },
+    { id:'picture', pos:neutral[1], name:'人物配图', detail:'彩色头像，边缘有一圈金色描边。', risk:false },
   ];
   const warnings={
     'ai-voice':'垫款即将发出，对方拒绝接听回拨', 'ai-face':'视频通话中，对方要求转给陌生人',
@@ -238,15 +238,17 @@ export function reward(profile, game, mistakes, runId, when = Date.now()) {
     : previous ? profile.streak : 0;
   const medals = new Set(profile.badges);
   if (Object.keys(best).length) medals.add('初次识破');
-  if (stars === 3 && game.template.id === 'clues') medals.add('火眼金睛');
-  if (stars === 3 && game.template.id === 'evidence') medals.add('鉴伪高手');
-  if (stars === 3 && game.template.id === 'transfer') medals.add('危机拦截手');
-  if (stars === 3 && game.template.id === 'chat') medals.add('拒点链接大师');
+  if (game.episode && stars===3) medals.add(game.episode.badge);
+  if (game.keepsake) medals.add(game.episode?.art==='den'?'星港队徽':'招财猫纪念章');
+  if (stars === 3 && !game.episode && game.template.id === 'clues') medals.add('火眼金睛');
+  if (stars === 3 && !game.episode && game.template.id === 'evidence') medals.add('鉴伪高手');
+  if (stars === 3 && !game.episode && game.template.id === 'transfer') medals.add('危机拦截手');
+  if (stars === 3 && !game.episode && game.template.id === 'chat') medals.add('拒点链接大师');
   const skills={puzzle:'碎片复原师',roles:'圆桌侦探',privacy:'隐私守护者',wire:'安全接线员'};
-  if (stars===3 && skills[game.template.id]) medals.add(skills[game.template.id]);
+  if (!game.episode && stars===3 && skills[game.template.id]) medals.add(skills[game.template.id]);
   if (streak >= 2) medals.add(CATEGORY_BY_ID[category].label + '达人');
   if (Object.keys(best).length === ORDER.length) medals.add('全图鉴守护者');
-  const run = { id:runId, caseId:id, name:game.name, alert:game.alert, remoteId:game.remoteId, config:game.config, format:game.template.id, stars, when, points:(previous?.points ?? 0) + earned };
+  const run = { id:runId, episode:!!game.episode, edition:game.edition, caseId:id, name:game.name, alert:game.alert, remoteId:game.remoteId, config:game.config, format:game.template.id, stars, when, points:(previous?.points ?? 0) + earned };
   const history = [run, ...profile.history.filter(entry => entry.id !== runId)].slice(0,50);
   const pending = profile.errors.filter(item => item.caseId !== id || item.format !== game.template.id);
   const errors = [...mistakes.map(({ step, action, consequence, fix, image }) =>

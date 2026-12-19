@@ -1,3 +1,4 @@
+import { storyEdition } from './story-edition.mjs';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CASE_BY_ID, EXAMPLE_CONFIG, SITE_NAME } from './data.mjs';
@@ -8,7 +9,6 @@ import { Home, ChallengeMap, Latest, Profile } from './hub.jsx';
 import { Admin, Guide } from './desk.jsx';
 import { Library, Templates, Works } from './pages.jsx';
 import { getProfile } from './rewards.jsx';
-import { GamePlayer } from './player.jsx';
 import { ShareDialog, Workshop } from './workshop.jsx';
 import { api, Button, Empty, Icon, readLocal, toRoute, writeLocal } from './ui.jsx';
 import './style.css';
@@ -16,6 +16,9 @@ import './micro.css';
 import './stage.css';
 import './home.css';
 import './activities.css';
+import './cinema.css';
+
+const GamePlayer=React.lazy(()=>import('./player.jsx').then(m=>({default:m.GamePlayer})));
 
 const nav = [
   ['', '首页'], ['map', '段位闯关'], ['latest', '最新骗局'], ['create', '创作工坊'], ['library', '骗局图鉴'], ['works', '我的作品'],
@@ -78,7 +81,7 @@ function presetGame(route, draft) {
     return { ...game, alert:seed.id, source:{url:seed.url,label:seed.source+' · '+seed.title,date:seed.date} };
   }
   if (replay?.config) {
-    try { return openScene(replay.config); } catch { /* Use the corresponding catalogue card for old records. */ }
+    try { return {...openScene(replay.config),edition:replay.edition}; } catch { /* Use the corresponding catalogue card for old records. */ }
   }
   const card = CASE_BY_ID[route.query.get('case')];
   if (!card) return openScene(EXAMPLE_CONFIG);
@@ -105,16 +108,19 @@ function PlayerRoute({ route, draft, notify }) {
     }).catch(issue => { if (current) setError(issue.message); });
     return () => { current = false; };
   }, [remoteId]);
-  const game = remoteId ? loaded : presetGame(route, draft);
+  const current = remoteId ? loaded : presetGame(route, draft);
+  const game = storyEdition(current,route,remoteId||draft);
   if (route.page === 'preview' && !draft) return <div className="container inner-page"><Empty title="这份草稿不在此设备上"
     description="从这里新建一局，或向制作者索取已发布的试玩链接。" action={<Button href="#/create">新建游戏</Button>} /></div>;
   if (error) return <div className="container inner-page"><Empty icon="link" title="试玩链接无法打开"
     description={error} action={<Button href="#/library">去图鉴找一局</Button>} /></div>;
   if (!game) return <div className="container inner-page"><p role="status">正在打开小游戏…</p></div>;
   const guide = draft ? toRoute('guide', { draft: draft.id })
-    : toRoute('guide', { case: game.case.id, template: game.template.id, game: remoteId, alert:game.alert, run:route.query.get('run') });
-  return <GamePlayer game={game} guideHref={guide} initialPresent={route.query.has('present') || game.config.modeId !== 'solo'}
-    backHref={draft ? toRoute('create', { draft: draft.id }) : back} notify={notify} />;
+    : toRoute('guide', { case: game.case.id, template: game.template.id, game: remoteId, alert:game.alert, run:route.query.get('run'), from:from==='templates'?from:undefined });
+  return <React.Suspense fallback={<div className="ms-stage" role="status">正在布置现场…</div>}>
+    <GamePlayer game={game} guideHref={guide} initialPresent={route.query.has('present') || game.config.modeId !== 'solo'}
+    backHref={draft ? toRoute('create', { draft: draft.id }) : back} notify={notify} />
+  </React.Suspense>;
 }
 
 function GuideRoute({ route, draft, notify }) {
@@ -132,9 +138,9 @@ function GuideRoute({ route, draft, notify }) {
   if (failure) return <div className="container inner-page"><Empty title="无法读取这份讲解卡" description={failure}
     action={<Button href="#/guide">查看讲解卡示例</Button>} /></div>;
   if (remoteId && !shared) return <div className="container inner-page"><p role="status">正在载入讲解卡…</p></div>;
-  const game = shared ?? presetGame(route, draft);
+  const game = storyEdition(shared ?? presetGame(route,draft),route,remoteId||draft);
   const playHref = draft ? toRoute('preview', { draft: draft.id }) : remoteId ? toRoute(`play/${remoteId}`)
-    : toRoute('play', { case: game.case.id, template: game.template.id, alert:game.alert, run:route.query.get('run') });
+    : toRoute('play', { case: game.case.id, template: game.template.id, alert:game.alert, run:route.query.get('run'), from:route.query.get('from') });
   return <Guide game={game} playHref={playHref} notify={notify} />;
 }
 

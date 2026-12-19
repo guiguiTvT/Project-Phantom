@@ -1,3 +1,4 @@
+import { episodes, titleFor } from './episodes.mjs';
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Award, BookOpen, Check, ChevronRight, Clock, ExternalLink, Flame, LockKeyhole, Medal, Sparkles, Trophy } from 'lucide-react';
 import { CASE_BY_ID, CATEGORY_BY_ID, FEATURED_CASES, SCENES } from './data.mjs';
@@ -91,7 +92,7 @@ export function Home({ notify }) {
         <div className="home-hero-copy">
           <div className="home-hero-kicker"><Icon name="shield" size={17}/> 反诈游戏工坊 <span>PLAY SAFE</span></div>
           <h1>识破骗局<br/><em>就差你一手</em></h1>
-          <p>看漫画找破绽，接电话辨真假。每局 1～2 分钟，练会保护自己和家人。</p>
+          <p>走进 36 个反诈故事。接起电话，翻开账单，决定下一步。</p>
           <div className="button-row"><Button href="#/map" variant="lime" icon="play" end="arrow">{profile.history.length?'继续闯关':'开始闯关'}</Button>
             <Button href="#/create" variant="on-blue" icon="spark">一句话创作</Button></div>
         </div>
@@ -102,7 +103,7 @@ export function Home({ notify }) {
       <a href="#/profile"><span className="mh-rank-icon"><Trophy/></span>
         <div><small>我的段位</small><strong>{TIERS[active].name} · {profile.points} 积分</strong></div></a>
       <a className="mh-next" href="#/map"><div><small>闯关进度　{Object.keys(profile.best).length} / 36</small>
-        <strong>{nextId?'下一关　'+CASE_BY_ID[nextId].name:'36 张案卡已集齐'}</strong></div>
+        <strong>{nextId?'下一关　'+titleFor(nextId):'36 张案卡已集齐'}</strong></div>
         <div className="mh-track"><i style={{width:(100*Object.keys(profile.best).length/36)+'%'}}/></div><ChevronRight/></a>
       <a href="#/profile"><Medal size={29}/><div><small>个人反诈档案</small><strong>{profile.badges.length} 枚勋章 · {profile.errors.length} 个易踩坑点</strong></div><ChevronRight/></a>
     </div></div>
@@ -142,6 +143,7 @@ export function ChallengeMap() {
   const [focus,setFocus]=useState(null);
   const selected = focus || tier.ids[Math.max(next,0)];
   const card=CASE_BY_ID[selected];
+  const chapter=episodes[selected];
   const playable = current<=unlocked && (next===-1 || tier.ids.indexOf(selected)<=next || profile.best[selected]);
   return <div className="container inner-page mh-map">
     <div className="mh-heading">
@@ -162,16 +164,16 @@ export function ChallengeMap() {
           const stars=profile.best[id];
           const locked=current>unlocked || (!stars && index>next && next!==-1);
           return <button key={id} aria-pressed={id===selected} className={locked?'locked':''}
-            onClick={()=>setFocus(id)}><div className="mh-node"><CaseArt card={CASE_BY_ID[id]}/>
+            onClick={()=>setFocus(id)}><div className="mh-node">{episodes[id]&&!episodes[id].beats?<img className="case-art" alt="" src={'/art/stories/'+episodes[id].art+'.png'}/>:<CaseArt card={{...CASE_BY_ID[id],name:titleFor(id)}}/>}
               <span>{locked?<LockKeyhole size={15}/>:stars?<Check size={16}/>:index+1}</span></div>
-            <b>{CASE_BY_ID[id].name}</b>{stars?<Stars value={stars} size={14}/>:<small>{locked?'待解锁':'可挑战'}</small>}
+            <b>{titleFor(id).split(' · ')[0]}</b>{stars?<Stars value={stars} size={14}/>:<small>{locked?'待解锁':'可挑战'}</small>}
           </button>;
         })}</div>
       </div>
       <aside className="mh-mission">
-        <CaseArt card={card}/>
-        <div><span className="mh-eyebrow"><Clock size={16}/>1～2 分钟 · {formatFor(defaultFormat(card.id)).name}</span>
-          <h2>{card.name}</h2><p>{card.hook}</p>
+        {chapter&&!chapter.beats?<img className="case-art" alt={chapter.title} src={'/art/stories/'+chapter.art+'.png'}/>:<CaseArt card={{...card,name:titleFor(card.id)}}/>}
+        <div><span className="mh-eyebrow"><Clock size={16}/>{chapter.place+' · '+chapter.label}</span>
+          <h2>{titleFor(card.id)}</h2><p>{chapter.lead}</p>
           {playable?<Button href={play(card.id)} icon="play" variant="lime" end="arrow">{profile.best[selected]?'再练一次':'开始这一关'}</Button>
             :<Button variant="outline" onClick={()=>{setCurrent(unlocked);setFocus(null);}}>回到待挑战关卡</Button>}
         </div>

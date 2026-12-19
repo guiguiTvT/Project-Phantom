@@ -84,7 +84,7 @@ async function makePoster(game, qr, report) {
       add(issue.consequence,27);
       add('下次试试  ' + issue.fix,28,true,blue);
     }
-    if (!report.mistakes.length) add('你及时发现了风险，并从原来的渠道核实了消息。');
+    if (!report.mistakes.length) add(report.recap?.facts.join(' ') ?? '你及时发现了风险，并从原来的渠道核实了消息。');
   } else add(game.rounds[0].context);
   cursor += 20;
   add('记住这三步',33,true);

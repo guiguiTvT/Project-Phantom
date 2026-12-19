@@ -26,9 +26,9 @@ export function puzzleFor(level,key) {
   }
   return {cols,rows,order};
 }
-export function swapTiles(order,from,to) {
+export function swapTiles(order,from,to,lockPlaced=true) {
   if (!Number.isInteger(from) || !Number.isInteger(to) || from===to || order[from]==null || order[to]==null ||
-      order[from]===from || order[to]===to) return order;
+      (lockPlaced && (order[from]===from || order[to]===to))) return order;
   const next=order.slice();
   [next[from],next[to]]=[order[to],order[from]];
   return next;

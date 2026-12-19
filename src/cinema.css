@@ -1,0 +1,405 @@
+/* Shared edge-to-edge stage. No scaled document or external scroll container. */
+.ms-stage.cinema {
+  --night:#091632; --electric:#caff54; --shell:#fff8e9; --edge:clamp(14px,2.4vmin,42px);
+  --base:clamp(14px,min(1.52vw,2.45vh),38px); --rail:clamp(39px,5.5vmin,74px);
+  display:block; width:100%; background:#07132a; color:white; font-size:var(--base);
+  user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+}
+.ms-stage.cinema:before { display:none }
+.cinema button { touch-action:manipulation }
+.cinema :is(button,a):focus-visible { outline:3px solid #ffdd49; outline-offset:3px }
+.ep-hud,.ep-tools,.ep-location,.ep-inventory,.ep-action,.ep-console-title,.ep-emblems,.ep-offer,
+.ep-lock,.ep-digits,.ep-slots,.ep-runes,.ep-stamps,.ep-board-head,.ep-flow,.ep-lap,
+.ep-hearts,.ep-steer,.ep-slip header,.ep-slip header span,.ep-stub,.ep-back,.ep-ticket header,
+.ep-ticket header span,.ep-ticket footer,.ep-prize,.ep-node,.ep-end-gift { display:flex; align-items:center }
+.ep-hud { position:absolute; z-index:9; inset:var(--edge) var(--edge) auto; justify-content:space-between; pointer-events:none }
+.ep-hud>* { pointer-events:auto }
+.ep-location { background:#09152eed; font-size:.95em; font-weight:850; padding-right:1.15em; height:var(--rail); gap:1em; border:2px solid var(--night); transform:skew(-8deg); box-shadow:0 3px 0 #07133180; overflow:hidden; border-radius:.34em }
+.ep-location b { font-size:1.19em; background:var(--electric); color:var(--night); height:100%; padding:0 .82em; display:grid; place-items:center; font-weight:950; letter-spacing:.012em }
+.ep-tools { gap:.62em }
+.ep-tools :is(a,button),.ep-evidence .ep-close,.cinema button.ep-pan {
+  display:grid; place-items:center; color:white; background:#0a1636e6; width:var(--rail); height:var(--rail); border-radius:50%; border:1.5px solid #ffffff66; backdrop-filter:blur(6px)
+}
+.ep-tools svg,.ep-close svg,.ep-pan svg { pointer-events:none; width:52%; height:52%; stroke-width:2.25 }
+.ep-tools :is(a,button):hover,.ep-evidence .ep-close:hover { background:var(--electric); color:var(--night) }
+.ep-story,.ep-location-art,.ep-dialogue,.ep-screen,.ep-race,.ep-shade,.ep-classic,.ep-bg { position:absolute; inset:0; overflow:hidden }
+.ep-story { isolation:isolate }
+.ep-location-art { background-color:var(--night) }
+.ep-location-art:before { content:''; position:absolute; inset:-10%; background:var(--picture) center/cover; filter:blur(25px) brightness(.55) }
+.ep-photo { position:absolute; inset:0; margin:auto; width:100%; height:100%; background:var(--picture) center center/cover no-repeat }
+.ep-location-art.free .ep-photo { width:177.68dvh; height:100%; background-size:100% 100%; box-shadow:0 0 5vw #01122866 }
+.ep-photo button { position:absolute; border-radius:30%; cursor:pointer }
+.ep-photo button:hover { background:radial-gradient(closest-side,#f7ffde2b,transparent) }
+.ep-location-art.free .ep-photo { transition:translate .3s ease }
+@media (max-aspect-ratio: 1672/941) {
+  .ep-location-art.free .ep-photo { left:0; right:auto }
+  .cinema button.ep-pan { display:grid; position:absolute; right:1%; top:50%; translate:0 -50% }
+  .ep-location-art .ep-pan.left { left:1%; right:auto }
+}
+@media (min-aspect-ratio: 1672/941) {
+  .cinema button.ep-pan { display:none }
+}
+.ep-location-art.den:not(.free) .ep-photo { background-position:26% 38% }
+.ep-location-art.fair:not(.free) .ep-photo { background-position:79% 40% }
+.ep-dialogue { background:linear-gradient(0deg,#07132ed9,transparent 42%,transparent 87%,#06122c52); animation:ep-fade .26s ease-out }
+.ep-dialogue.bad { background:linear-gradient(0deg,#220621ed,transparent 70%),#2a001a59 }
+.ep-story:has(.bad) .ep-photo { filter:saturate(.3) }
+.cinema .ep-caption {
+  --offset:clamp(25px,4.5vh,70px); position:absolute; bottom:var(--offset); left:50%; translate:-50% 0;
+  width:min(85%,153dvh); min-height:clamp(112px,16.5dvh,310px); padding:.98em 2em .84em;
+  display:flex; align-items:center; gap:1.4em; text-align:left; color:var(--night); isolation:isolate;
+  font-weight:800; animation:ep-rise .32s cubic-bezier(.19,1,.22,1) both;
+}
+.ep-caption:before,.ep-caption:after { content:''; position:absolute; inset:0; z-index:-1; border:clamp(2px,.37vmin,5px) solid var(--night); border-radius:1em; transform:skew(-6deg) }
+.ep-caption:before { background:radial-gradient(#405ba116 .09em,transparent .1em) right / .5em .5em,linear-gradient(105deg,#fffdf7 62%,#e6eeff); box-shadow: .32em .4em var(--night),.55em .63em #3375ec }
+.ep-caption:after { left:1%; right:1%; top:9%; bottom:9%; border-width:1px; border-color:#4b6b9b40; border-radius:.7em }
+.ep-caption .ep-portrait { width:clamp(75px,11dvh,12vw); aspect-ratio:1; flex:none; border:.17em solid var(--night); background-size:450% auto; transform:rotate(-4deg); box-shadow:.2em .18em var(--night); border-radius:28% 18% 32% 17% }
+.ep-portrait.den { background-position:22% 17% }
+.ep-portrait.fair { background-position:81% 17% }
+.ep-script { flex:1; min-width:0; display:flex; align-items:center }
+.ep-name { position:absolute; top:0; transform:translateY(-55%) skew(-8deg); display:inline-flex; align-items:center; color:var(--night); font-size:1.05em; border:.15em solid var(--night); background:var(--electric); border-radius:.48em; box-shadow:.14em .15em var(--night); overflow:hidden; white-space:nowrap }
+.ep-name b { padding:.29em 1.05em; font-weight:950 }
+.ep-name em { font-size:.78em; padding:.5em 1.12em; background:var(--night); color:#fff; font-style:normal }
+.ep-sentence { font-size:clamp(18px,min(2vw,3.15dvh),55px); line-height:1.56; text-wrap:pretty; overflow-wrap:anywhere }
+.ep-sentence .ep-emblems { display:inline-flex; font-size:1.08em; vertical-align:middle }
+.ep-next { display:flex; gap:.28em; align-items:center; flex:none; align-self:flex-end; font-size:.92em; margin-bottom:.35em; color:#1946b1; font-weight:950 }
+.ep-next svg { width:1.5em; height:1.5em; animation:ep-nudge 1.05s ease infinite }
+.ep-speech:hover:before { background:#fffef5 }
+.ep-inventory { position:absolute; z-index:1; bottom:var(--edge); left:var(--edge); gap:.64em }
+.cinema :is(.ep-inventory button,.ep-back,.ep-stub,.ep-action,.ep-stamps button) {
+  gap:.45em; justify-content:center; align-items:center; display:inline-flex; white-space:nowrap; min-height:2.65em;
+  font-weight:900; font-size:1em; background:var(--night); color:white; border:2px solid var(--night);
+  padding:.57em 1em; border-radius:.63em; box-shadow:.13em .18em 0 #020b22; transition:filter .15s;
+}
+.cinema :is(.ep-inventory button,.ep-back,.ep-stub,.ep-stamps button) { border:1.5px solid #fff9 }
+.cinema :is(.ep-action,.ep-inventory button:last-child) { font-size:1.08em; background:var(--electric); color:var(--night); box-shadow:.16em .2em var(--night); border:2px solid var(--night) }
+.cinema :is(.ep-inventory button,.ep-action,.ep-stamps button,.ep-back,.ep-stub):not(:disabled):hover { filter:brightness(1.15); box-shadow:0 0 0 .13em white,.21em .25em #0c142e }
+.ep-inventory svg,.ep-action svg,.ep-back svg,.ep-stub svg,.ep-stamps button svg,.ep-node svg { width:1.28em; height:1.28em; flex:none }
+.ep-inventory .ep-keepsake { color:#ffdd7b; width:2.5em; height:2.5em; filter:drop-shadow(1px 2px 2px #000) }
+.ep-action:disabled { filter:grayscale(1); opacity:.64 }
+.ep-story .ep-back,.ep-story .ep-stub { position:absolute; top:calc(var(--rail) + var(--edge) + .85em); left:var(--edge); font-size:.91em; z-index:2 }
+.ep-story .ep-stub { left:auto; right:var(--edge) }
+.ep-emblems,.ep-offer,.ep-prize { justify-content:center; gap:.42em }
+.ep-glyph { width:1.42em; height:1.42em; display:inline-grid; place-items:center; flex:none; border:.065em solid #060d2b; border-radius:32%; background:linear-gradient(135deg,#154093,#0a1028 88%); box-shadow:inset 0 .08em #ffffff45 }
+.ep-glyph svg { width:76%; height:76%; filter:drop-shadow(0 2px 1px #0007) }
+.ep-glyph.g0 { color:#ffde62 }.ep-glyph.g1 { color:#68eaff }.ep-glyph.g2 { color:#d1ff53 }.ep-glyph.g3 { color:#ff8554 }.ep-glyph.g4 { color:#f9a1ff }
+.ep-shade,.ep-screen { background:#081530ad; backdrop-filter:blur(8px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.45em; animation:ep-fade .2s ease both }
+.ep-shade { z-index:6 }
+.ep-evidence { position:relative; width:min(88vw,35em); background:var(--shell); color:var(--night); border:.18em solid var(--night); border-radius:1em; box-shadow:.45em .5em var(--night); padding:2.65em 1.8em 2em; display:flex; flex-direction:column; align-items:center; gap:1.05em; font-weight:780; text-align:center; animation:ep-rise .2s ease-out both }
+.ep-evidence:before { content:''; position:absolute; inset:0 0 auto; height:1em; border-radius:.77em .77em 0 0; background:repeating-linear-gradient(-55deg,#1339a1 0 1em,#235fea 1em 2em) }
+.ep-evidence.red:before { background:repeating-linear-gradient(-55deg,#d9362d 0 1em,#ffb242 1em 2em) }
+.ep-evidence .ep-close { position:absolute; right:-.55em; top:-.55em; background:#0a1531; border:2px solid white }
+.ep-evidence>svg { width:3.2em; height:3.2em; color:#1947b9 }
+.ep-evidence.red>svg { color:#bf3034 }
+.ep-evidence>strong { font-size:1.65em }
+.ep-evidence>small { font-size:1em; color:#3a5075 }
+.ep-evidence>.ep-emblems { font-size:1.7em }
+.ep-offer { gap:1em; margin-top:.5em }
+.ep-offer .ep-action { min-width:7em; background:#153fad; color:white }
+.red .ep-offer .ep-action { background:#bd2b2e }
+.ep-end-gift { position:absolute; top:37%; left:50%; translate:-50% -50%; transform:rotate(-4deg); display:flex; justify-content:center; align-items:center; gap:.55em; border-radius:.5em; box-shadow:.18em .24em var(--night); background:var(--electric); color:var(--night); border:.12em solid var(--night); padding:.5em 1em; font-size:2.1em; font-weight:950; white-space:nowrap }
+.ep-end-gift svg { width:1.7em; height:1.7em }
+.ep-confetti { position:absolute; inset:0; pointer-events:none }
+.ep-confetti i { position:absolute; top:-3%; width:.55em; height:1.15em; animation:ep-fall 2.1s linear both }
+@keyframes ep-fall { to { transform:translateY(106dvh) rotate(680deg) } }
+@keyframes ep-nudge { 50% { transform:translateX(23%) } }
+@keyframes ep-fade { from { opacity:0 } }
+@keyframes ep-rise { from { opacity:0; transform:translateY(.85em) } }
+
+/* Starport */
+.ep-race { background-size:100% 100%; background-color:#101549; touch-action:none }
+.ep-road { position:absolute; inset:0; overflow:hidden; touch-action:none }
+.ep-road i { position:absolute; width:1.2%; left:49.4%; bottom:0; height:60%; background:linear-gradient(transparent,#83deff96); transform-origin:center top; transform:skewX(20deg); clip-path:polygon(50% 0,100% 100%,0 100%) }
+.ep-road i:first-child { transform:skewX(-20deg) }
+.ep-road b { position:absolute; width:70%; height:3px; left:15%; top:40%; background:linear-gradient(90deg,transparent,#69daffcc 13%,transparent 14%,transparent 86%,#ff4e9b 87%,transparent); opacity:0 }
+.ep-race.flying .ep-road b { animation:ep-road 1.68s cubic-bezier(.43,.03,.85,.3) infinite }
+@keyframes ep-road { from { opacity:0; transform:scale(.05) } 30% { opacity:.9 } to { transform:translateY(60dvh) scale(1.65); opacity:.75 } }
+.ep-wave { position:absolute; top:40%; left:9.2%; width:81.6%; height:0; display:grid; grid-template-columns:repeat(3,1fr); opacity:0; pointer-events:none; will-change:transform }
+.ep-wave>div { display:grid; place-items:center; height:0; align-content:center }
+.ep-wave .ep-glyph { font-size:clamp(38px,min(8vw,13vh),210px); box-shadow:0 0 .38em currentColor,inset 0 0 .13em currentColor; border:.07em solid #fffecc; translate:0 -26% }
+.ep-barricade { height:clamp(42px,12dvh,220px); width:70%; display:grid; place-items:center; transform:translateY(-40%);
+  background:repeating-linear-gradient(-50deg,#390626 0 9%,#ff4c46 9% 18%); border:.27em solid #ffd3ac; box-shadow:0 0 1.2em #ff2c54; border-radius:.8em }
+.ep-barricade svg { width:70%; height:70%; fill:#ffe9b2; stroke:#270819; stroke-width:2.5 }
+.ep-ship { position:absolute; top:64%; width:22vw; height:24dvh; left:39%; pointer-events:none; will-change:transform }
+.ep-jet { width:100%; height:100%; overflow:visible; filter:drop-shadow(0 14px 8px #120f41bd) }
+.ep-lap { position:absolute; top:calc(var(--edge) + var(--rail) + .68em); width:min(91vw,48em); left:50%; transform:translateX(-50%); gap:1em; padding:.6em 1em; height:3.5em; border:1.5px solid #8fcbff; background:#101739eb; border-radius:.8em; font-size:1.06em; box-shadow:0 .2em #090c27 }
+.ep-lap b { flex:none }
+.ep-lap button { display:grid; place-items:center; height:100%; width:2em }
+.ep-lap svg { width:1.3em; height:1.3em }
+.ep-lap .ep-emblems { font-size:1.2em }
+.ep-lap .ep-glyph svg { width:1em; height:1em }
+.ep-distance { flex:1; height:.52em; background:#384475; overflow:hidden; border-radius:.5em }
+.ep-distance i { display:block; height:100%; width:100%; transform-origin:left; transform:scaleX(0); background:linear-gradient(90deg,#a5ffff,#beff66) }
+.ep-hearts { gap:.32em }
+.ep-gridline { position:absolute; inset:27% 0 30%; display:flex; align-items:center; justify-content:center; gap:1em; flex-direction:column }
+.ep-gridline strong { background:linear-gradient(95deg,transparent,#081836eb 19% 81%,transparent); width:min(90%,10em); text-align:center; padding:.14em; font-size:clamp(32px,8dvh,125px); transform:skew(-10deg); color:white; font-weight:1000; text-shadow:.055em .07em #1248c6; letter-spacing:.035em }
+.ep-gridline button.ep-action { font-size:1.35em; padding:.6em 2em; transform:skew(-7deg) }
+.ep-steer { position:absolute; bottom:4%; left:4%; right:4%; justify-content:space-between; pointer-events:none }
+.ep-steer button { width:clamp(60px,10vmin,180px); aspect-ratio:1; background:#0c184ba6; border:2px solid white; border-radius:50%; display:grid; place-items:center; pointer-events:auto; box-shadow:0 0 0 .3em #20336970 }
+.ep-steer svg { width:68%; height:68% }
+.ep-crash { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 7em 1.4em #ff3152; animation:ep-flash .52s both }
+@keyframes ep-flash { to { opacity:0 } }
+.ep-machine {
+  width:min(88vw,43em); background:radial-gradient(#3253a83d 1.3px,transparent 1.5px) 0 0/.68em .68em,linear-gradient(140deg,#192a58,#071737);
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:1.5em; padding:1.7em 2.2em; border-radius:1.2em;
+  border:.12em solid #83cfff; box-shadow:0 0 0 .36em #091533,.24em .63em #091533,0 0 5em #4a9afa5b,inset 0 0 3em #104b9160; animation:ep-rise .26s ease both
+}
+.ep-console-title { width:100%; text-align:left; font-size:1.4em; gap:.45em; font-weight:940; padding-bottom:.66em; border-bottom:1px solid #83cfff69; line-height:1 }
+.ep-console-title svg { width:1.45em; height:1.45em; fill:#ffffff2b }
+.ep-console-title span { margin-left:auto; font-size:.76em; color:#9fd6fe }
+.ep-lock { justify-content:center; gap:2.2em; width:100% }
+.ep-lock>div { display:grid; gap:.65em; flex:0 1 auto }
+.ep-lock small { font-size:1em; font-weight:750 }
+.ep-digits,.ep-slots { gap:.32em; justify-content:center; height:6.45em }
+.ep-digits button,.ep-slots button,.ep-runes button {
+  width:4.2em; display:grid; height:100%; place-items:center; border-radius:.65em; background:#051126; border:.1em solid #5787ae; color:#fff; overflow:hidden;
+}
+.ep-digits button { grid-template-rows:1fr 2fr 1fr; background:linear-gradient(#a6c6ed,#fcfeff 39% 60%,#acc4ed); color:#132453; border-color:#030b21 }
+.ep-digits b { font-size:2.6em; animation:ep-tick .12s ease-out }
+@keyframes ep-tick { from { transform:translateY(.35em); opacity:.2 } }
+.ep-runes { gap:.54em; justify-content:center }
+.ep-runes button { height:4.2em; width:4.2em; background:#163d7b }
+.ep-slots .ep-glyph,.ep-runes .ep-glyph { font-size:2.25em }
+.ep-runes [aria-pressed=true] { opacity:.36 }
+.ep-runes button:hover,.ep-digits button:hover,.ep-slots button:not(:disabled):hover { box-shadow:0 0 0 2px #abecff }
+.ep-patch { width:min(89vw,54em); gap:1em; padding:1.25em 1.7em }
+.ep-loom { position:relative; display:grid; grid-template-columns:26% 51% 23%; grid-template-rows:repeat(5,minmax(0,1fr)); width:100%; height:min(46vh,20em) }
+.ep-loom>svg { position:absolute; width:51%; height:100%; left:26% }
+.ep-loom path { vector-effect:non-scaling-stroke; fill:none }
+.ep-loom g { color:#33d6ff }
+.ep-loom g.cut { opacity:.26; color:#b4d4fa; stroke-dasharray:5 8 }
+.ep-loom .ep-signal { stroke-dasharray:12 57; animation:ep-current 2s linear infinite }
+.ep-loom .cut .ep-signal { display:none }
+@keyframes ep-current { to { stroke-dashoffset:-138 } }
+.ep-loom .ep-node { gap:.35em; height:81%; align-self:center; position:relative; border:1.5px solid #80dfff; font-weight:850; color:white; background:#123875; border-radius:.6em; justify-content:space-around; padding-inline:.4em; min-width:0; font-size:1.07em }
+.ep-node b { color:#8deeff; font-variant-numeric:tabular-nums }
+.ep-loom .ep-input { grid-column:1 }
+.ep-loom .ep-output { grid-column:3; background:#081639; border-color:#5276a1; border-radius:.2em; color:#bfeaff }
+.ep-loom .ep-node.off { opacity:.48; border-style:dashed; background:#202847 }
+.ep-loom .ep-input:hover { border-color:white; box-shadow:0 0 .5em #7df9ff }
+
+/* Summer fair */
+.ep-desk { background-size:cover; background-position:center; background-color:#701b28 }
+.ep-ticket { width:min(87vw,39em); background:radial-gradient(#b7561516 .08em,transparent .1em) 0 0/.45em .45em,#fff4cb; border:.3em solid #eb5531; outline:.24em solid #ffdb74; border-radius:1em; padding:1.6em 2em; color:#822222; position:relative; font-weight:900; box-shadow:.6em .8em 0 #370b1959; transform:rotate(-2.5deg); animation:ep-deal .32s ease-out }
+@keyframes ep-deal { from { translate:20% -20%; opacity:0 } }
+.ep-ticket header,.ep-ticket footer,.ep-slip header { justify-content:space-between; gap:.5em }
+.ep-ticket header { font-size:1.55em }
+.ep-ticket header span,.ep-slip header span { gap:.4em }
+.ep-ticket footer { border-top:.15em dashed #b65b42; padding-top:1em; font-size:1.1em }
+.ep-ticket svg:not(.ep-glyph svg,.ep-scratch svg),.ep-slip header svg { width:1.25em; height:1.25em }
+.ep-scratch { width:100%; margin:1.3em auto; aspect-ratio:300 / 90; background:#fffef4; border:.17em solid #763421; border-radius:.75em; position:relative; display:grid; place-items:center; overflow:hidden; container-type:inline-size }
+.ep-scratch .ep-emblems { font-size:14cqw }
+.ep-scratch button { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair }
+.ep-scratch button svg { width:100%; height:100%; display:block }
+.ep-board { width:100%; display:grid; gap:.85em }
+.ep-board-head { font-size:1.5em; justify-content:center; gap:.5em; color:#ad2922; margin-bottom:.25em }
+.ep-prize-row { display:grid; grid-template-columns:46% 31% 23%; align-items:center; border-top:1.5px dashed #b87953; padding-top:.88em }
+.ep-prize-row .ep-emblems { font-size:1.55em }
+.ep-prize-row b { background:#bd342e; color:#fffce4; border-radius:.5em; padding:.52em 0; font-size:1.1em }
+.ep-prize svg { width:1.55em; height:1.55em }
+.ep-board footer { margin-top:.7em; font-size:.96em; color:#963521 }
+.carnival button.ep-action:not(.ep-offer button) { background:#ffda68 }
+.ep-claims { padding-top:4.4em; gap:2em }
+.ep-document { width:min(88vw,32em); position:relative; filter:drop-shadow(.4em .6em .58em #23051479); animation:ep-deal .25s ease-out }
+.ep-document:before { content:''; position:absolute; inset:0; background:#f9dc9e; border:1px solid #6c4829; transform:rotate(-3deg) }
+.ep-slip { position:relative; display:flex; flex-direction:column; background:#fffaea; color:#2b1a18; padding:1.6em 1.8em 1.3em; align-items:center; gap:1.2em; cursor:grab; touch-action:none; font-weight:800; border:1px solid #6f351a }
+.ep-slip header { width:100%; padding-bottom:1em; border-bottom:2px dashed #743a2a; font-size:1.16em }
+.ep-slip small { color:#884431; font-size:.98em }
+.ep-slip h2 { font-size:2.05em; letter-spacing:.09em }
+.ep-flow { width:100%; gap:1em; font-size:1.35em; justify-content:center }
+.ep-flow>b { display:grid; place-items:center; min-width:3.3em; height:3.3em; background:#f5ce89; border:.1em solid #72351d; border-radius:50%; font-size:.92em }
+.ep-flow>span { display:grid; place-items:center; min-width:4.8em; gap:.25em }
+.ep-flow>span>svg { height:1.65em; width:100%; transform:scaleX(2.6); stroke-width:1.6 }
+.ep-flow .ep-prize svg { width:1.1em; height:1.1em }
+.ep-perf { width:100%; display:flex; justify-content:space-between; align-items:center; font-size:.82em; color:#855f4f; border-top:1px dashed; padding-top:1.2em }
+.ep-perf i { height:1.45em; width:47%; background:repeating-linear-gradient(90deg,#321c17 0 1px,transparent 1px 4px,#321c17 4px 7px,transparent 7px 10px,#321c17 10px 12px,transparent 12px 13px) }
+.ep-stamps { gap:2em }
+.ep-stamps button { background:#192a66; color:#fff; padding:.68em 1.7em; font-size:1.22em; border:2px solid #91c9ff; box-shadow:0 .32em #080c22 }
+.ep-stamps button+button { background:#bc2926; border-color:#ffda85; box-shadow:0 .32em #4f1317 }
+.ep-seal { position:absolute; bottom:15%; right:8%; transform:rotate(-18deg); font-size:2.15em; border:.18em double; color:#bc2728; padding:.15em .4em; opacity:.95; background:#fff3; animation:ep-slam .17s cubic-bezier(.25,1.45,.5,1) }
+.ep-seal.reject { color:#16378c }
+@keyframes ep-slam { from { scale:2.2; opacity:0 } }
+.ep-claims button.ep-hand { position:absolute; top:calc(var(--rail) + var(--edge) + 3.6em); right:var(--edge); z-index:3; padding:1.3em 1.7em; background:#fff2c9; border:.22em solid #ffa744; color:#602120; box-shadow:.3em .3em #391027; rotate:2deg; display:grid; gap:1em }
+.ep-hand .ep-emblems { font-size:1.4em }
+@media (max-aspect-ratio: 6/5) {
+  .ms-stage.cinema { --base:clamp(13px,2.25vw,24px) }
+
+  .cinema .ep-caption { width:91%; padding:1.3em 1.6em; gap:1em; min-height:15dvh }
+  .ep-sentence { font-size:1.32em }
+  .ep-location-art:not(.free) .ep-photo { background-size:cover }
+  .ep-prize-row .ep-emblems { font-size:1.27em }
+  .ep-race { background-size:auto 100%; background-position:center }
+  .ep-ship { width:32vw; left:34vw }
+  .ep-lap { font-size:1em; gap:.42em; padding:.35em .58em }
+  .ep-steer { bottom:9% }
+  .ep-gridline strong { font-size:9vw }
+  .ep-story .ep-screen { padding-top:4em }
+  .ep-patch,.ep-claims,.ep-hangar,.ep-kiosk { font-size:min(2.65vw,2.1dvh) }
+}
+@media (max-width:650px) and (orientation:portrait) {
+  .ep-hud { --edge:11px; --rail:36px }
+  .ep-location { font-size:12px; padding-right:.7em; gap:.6em }
+  .ep-tools { gap:.42em }
+  .ep-caption .ep-portrait { display:none }
+  .cinema .ep-caption { padding:1.55em 1.28em 1.85em; min-height:16dvh; bottom:5dvh }
+  .ep-sentence { font-size:clamp(16px,4.4vw,22px) }
+  .ep-next { position:absolute; right:1.5em; bottom:.47em; font-size:.85em }
+  .ep-location-art:not(.free) .ep-photo { background-size:cover; background-position-y:top }
+  .ep-photo { background-color:transparent }
+  .ep-evidence { padding:2.25em 1.05em 1.42em }
+  .ep-evidence>strong { font-size:1.35em }
+  .ep-evidence .ep-board { font-size:3.23vw }
+  .ep-board-head { font-size:1.25em }
+  .ep-ticket { padding:1.2em }
+  .ep-ticket header { font-size:1.2em }
+  .ep-hangar,.ep-patch { font-size:2.85vw }
+  .ep-claims { font-size:3.1vw }
+  .ep-machine { width:93vw; padding:1.55em 1.2em; gap:1.75em }
+  .ep-machine .ep-action { font-size:1.32em }
+  .ep-lock { gap:1em }
+  .ep-lock small { font-size:1.25em }
+  .ep-patch .ep-loom { grid-template-columns:30% 44% 26%; height:26em }
+  .ep-loom>svg { width:44%; left:30% }
+  .ep-loom .ep-node { font-size:1.16em; padding:.35em; gap:.1em }
+  .ep-node b { display:block }
+  .ep-race .ep-lap { font-size:3.4vw }
+  .ep-end-gift { font-size:1.55em }
+  .ep-claims .ep-stamps { gap:1.3em }
+}
+@media (max-height:575px) and (orientation:landscape) {
+  .ms-stage.cinema { --base:clamp(10px,2.7dvh,16px); --edge:2vmin; --rail:9vmin }
+  .cinema .ep-caption { min-height:19dvh; padding:1em 1.8em; bottom:5dvh }
+  .ep-caption .ep-portrait { width:14dvh }
+  .ep-sentence { font-size:clamp(14px,4dvh,22px) }
+  .ep-lap { top:var(--edge); width:44%; height:var(--rail); font-size:.96em }
+  .ep-claims,.ep-machine,.ep-desk,.ep-evidence { font-size:2.58dvh }
+  .ep-story .ep-back,.ep-story .ep-stub { top:auto; bottom:var(--edge) }
+  .ep-claims .ep-hand { top:10% }
+  .ep-claims { padding:0; gap:1.2em }
+  .ep-patch { gap:.6em }
+  .ep-inventory { gap:.4em }
+}
+
+.mh-node img.case-art,.mh-mission img.case-art { object-fit:cover }
+.ep-bg .case-art { position:absolute; width:100%; height:100%; top:0; border-radius:0; background-position-y:40%; object-fit:cover }
+.ep-bg .case-panel { background-size:300% 100% }
+.ep-classic .ep-bg:after { content:''; position:absolute; inset:0; background:linear-gradient(#08193966,transparent 25%,transparent 56%,#051633bd 100%) }
+.ep-classic:not(.opening) .ep-bg { filter:brightness(.5) blur(6px); scale:1.04 }
+.ep-target { position:absolute; top:calc(var(--rail) + var(--edge) + 1.2dvh); bottom:21%; left:0; width:100%; display:grid; place-items:center; container-type:size }
+.ep-target[inert] { opacity:.5 }
+.ep-surface { width:min(91cqw,157cqh); height:min(99cqh,69cqw); min-height:0; position:relative; animation:ep-fade .25s }
+.ep-narrow .ep-surface { height:99cqh; width:min(91cqw,59cqh) }
+.ep-classic:not(.opening) .ep-caption { min-height:13%; bottom:2.5%; width:min(85vw,150dvh); padding:1.22em 2em .7em }
+.ep-classic:not(.opening) .ep-sentence { font-size:clamp(16px,min(1.56vw,2.45dvh),35px); line-height:1.36 }
+.ep-classic .ep-caption .ep-name { font-size:.93em }
+.ep-surface .ms-image button.ms-pin:not(.found) { opacity:0; width:19%; height:25%; background:none; border:none; box-shadow:none }
+.ep-surface .ms-image button.ms-pin:not(.found) svg { visibility:hidden }
+.ep-surface .ms-image button.ms-pin:focus-visible { opacity:1 }
+.ep-surface .ms-image button.ms-pin.found { background:#ffda4a; color:#131d36; pointer-events:auto }
+.ep-surface .ms-image button.ms-hunt-count,.ep-surface button.ms-vs { background:var(--electric); border:2px solid var(--night); font-weight:900; color:var(--night); padding:.5em .9em }
+.ep-surface .ms-image button.ms-hunt-count:disabled,.ep-surface button.ms-vs:disabled { background:#fff }
+.ep-surface button.ms-vs { top:25%; transform:none; translate:-50% -50%; rotate:-5deg; width:auto; aspect-ratio:auto; border-radius:.6em }
+.ep-surface .ms-document { grid-template-rows:10% 23% 67% }
+.ep-surface .ms-document-lines { grid-template-rows:repeat(6,1fr) }
+.ep-surface .ms-document-lines>* { font-size:clamp(12px,1.89cqw,28px) }
+.ep-surface .ms-document-label { font-size:clamp(14px,2.2cqw,30px) }
+.ep-surface .ms-inline-actions button { color:white }
+.ep-surface .ms-inline-actions .ms-primary { color:var(--night) }
+.ep-surface :is(.act-board,.ms-device,.ms-compare) { color:var(--night) }
+.ep-terminal { margin:auto; display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; width:87%; height:100%; font-size:min(1.07em,3.65dvh); color:white; background:linear-gradient(130deg,#1a3368,#0c1d43); border:2px solid #73c7ff; border-radius:1.25em; box-shadow:.4em .5em var(--night); padding:1em 2em }
+.ep-terminal .ep-console-title { font-size:1.22em }
+.ep-terminal .ep-console-title button { margin-left:auto; font-size:.74em; background:#2151c6; border:1px solid #98c6ff; color:white; box-shadow:none }
+.ep-book { width:100%; height:77%; display:grid; grid-template-rows:repeat(4,1fr) }
+.ep-book>div { display:flex; align-items:center; justify-content:space-between; border-bottom:1px dashed #6d95c9; font-size:1.1em }
+.ep-book small { display:block; font-size:.74em; color:#ccdcf4 }
+.ep-book .ep-emblems { font-size:1.34em }
+.ep-binder>div:nth-child(2) { width:100%; height:60%; display:grid; gap:.6em; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(2,minmax(0,1fr)) }
+.ep-binder>div:nth-child(2) button { background:#fffaf0; color:var(--night); border-radius:.58em; text-align:left; padding:.65em; overflow-wrap:anywhere; line-height:1.25 }
+.ep-binder>div:nth-child(2) button[aria-pressed=true] { background:var(--electric); transform:rotate(-2deg) }
+.ep-binder small { display:block; color:#3a5986; margin-bottom:.35em }
+.ep-narrow .ep-binder { font-size:clamp(11px,1.86vh,24px); width:100%; padding:.6em }
+.ep-narrow .ep-binder>div:nth-child(2) { height:67%; grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(3,minmax(0,1fr)) }
+.ep-filter>strong { font-size:1.35em; text-align:center }
+.ep-dial { position:relative; width:8em; height:8em; background:conic-gradient(var(--electric) var(--sweep),#536b98 0); display:grid; place-items:center; border-radius:50% }
+.ep-dial span { width:87%; height:87%; background:#132752; font-size:2.15em; font-weight:900; border-radius:50%; display:grid; place-items:center }
+.ep-filter .ep-offer { gap:1.5em }
+.ep-filter .ep-offer .ep-action { background:#305bbf; color:white; border:1px solid #89bcff }
+.ep-surface .act-foot .act-tool { display:inline-flex; align-items:center; gap:.3em }
+@media(max-aspect-ratio:1/1){
+  .ep-surface { width:min(94cqw,101cqh); height:min(98cqh,110cqw) }
+  .ep-terminal { width:100%; padding:1em; font-size:clamp(12px,3.25vw,21px) }
+  .ep-terminal .ep-runes button { width:3.8em; height:3.8em }
+  .ep-terminal .ep-slots { height:4.8em }
+  .ep-classic:not(.opening) .ep-caption { width:91%; padding:1.3em 1.15em 1.6em }
+  .ep-classic:not(.opening) .ep-sentence { font-size:clamp(13px,3.75vw,19px) }
+}
+@media(max-height:540px) and (orientation:landscape){
+  .ep-target { bottom:23% }
+  .ep-terminal { font-size:2.65dvh }
+  .ep-classic:not(.opening) .ep-caption { padding:.9em 2em; bottom:2%; min-height:15% }
+  .ep-classic:not(.opening) .ep-sentence { font-size:clamp(11px,3dvh,16px) }
+}
+
+/* Prize drum and the independent confirmation activities */
+.ep-drum { display:flex; flex-direction:column; align-items:center; gap:1.08em; font-size:min(2.48dvh,3.2vw); --diameter:min(62dvh,83vw) }
+.ep-wheel-frame { width:var(--diameter); height:var(--diameter); position:relative; border-radius:50%; box-shadow:0 .6em #531520,0 .8em 2em #25041cc7; background:#7c1626; border:.27em solid #eb9826; outline:.14em solid #4b1224 }
+.ep-wheel-frame:after { content:''; position:absolute; top:-2.9%; width:9%; height:11%; left:45.5%; background:linear-gradient(90deg,#fff0a5 50%,#ffb633 50%); clip-path:polygon(0 0,100% 0,50% 100%); pointer-events:none }
+.ep-wheel { position:absolute; inset:3%; border-radius:50%; touch-action:none; cursor:grab; overflow:hidden; border:.25em solid #ffe5a0; background:repeating-conic-gradient(from -22.5deg,#b22133 0 45deg,#145374 45deg 90deg); transform:rotate(var(--angle)); transition:transform .32s cubic-bezier(.15,.95,.3,1.2) }
+.ep-wheel.turning { transition:none; cursor:grabbing }
+.ep-wheel span { position:absolute; inset:0; display:flex; justify-content:center; align-items:flex-start; padding-top:9%; transform:rotate(var(--offset)); pointer-events:none }
+.ep-wheel b { color:#fff2bc; font-weight:1000; font-size:calc(var(--diameter)*.078); line-height:1; text-shadow:.05em .08em #2b0a1e; transform:rotate(calc(0deg - var(--angle) - var(--offset))) }
+.ep-wheel-frame .ep-hub { display:grid; place-items:center; align-content:center; gap:.15em; border-radius:50%; background:radial-gradient(#fffdf4,#ffe599); color:#6a1e24; border:.16em solid #a43e17; box-shadow:0 0 0 .22em #ffd96d,0 .4em #731023; position:absolute; inset:28%; font-weight:900; font-size:1.6em }
+.ep-hub .ep-prize { flex-direction:column; gap:.18em; animation:ep-tick .2s }
+.ep-hub>svg { width:.92em; height:.92em }
+.ep-window-dial { position:relative; display:flex; align-items:center; justify-content:space-between; gap:1.1em; font-size:1.18em; background:#561323; color:#fff0ae; border:.12em solid #e19f3e; border-radius:2em; padding:.3em; box-shadow:0 .2em #3b0b13 }
+.ep-window-dial button { display:grid; place-items:center; border-radius:50%; width:2.2em; aspect-ratio:1; background:#ffe39e; color:#6e1722 }
+.ep-window-dial svg { width:70%; height:70% }
+.ep-drum .ep-action { font-size:1.16em }
+.ep-drum .ep-hub:hover,.ep-window-dial button:hover { background:white }
+@media(max-height:575px) and (orientation:landscape) {
+  .ep-drum { display:grid; grid-template-columns:auto auto; grid-template-rows:1fr 1fr; gap:1.5em 3.2em; font-size:3.1dvh; --diameter:67dvh }
+  .ep-wheel-frame { grid-row:1/3 }
+  .ep-window-dial { align-self:end }
+  .ep-drum .ep-action { align-self:start }
+}
+.ep-target.ep-rescue { inset:0; position:absolute; background:#060e26a8; backdrop-filter:blur(7px) }
+.ep-rescue .ep-surface { width:min(94vw,116dvh); height:min(74dvh,116vw) }
+.ep-entry,.ep-padgrid { display:flex; justify-content:center; gap:.6em; font-size:1.3em }
+.ep-entry span { display:grid; place-items:center; width:1.45em; height:1.45em; border:1px solid #89bcff88; border-radius:.35em }
+.ep-padgrid button { display:grid; place-items:center; width:3.7em; aspect-ratio:1; background:#0a193e; border:1.5px solid #4a69a0; border-radius:.6em; box-shadow:0 .2em #070d29 }
+.ep-padgrid .ep-glyph { font-size:2em; background:none; box-shadow:none; border-color:transparent }
+.ep-padgrid button.lit,.ep-padgrid button:not(:disabled):active { background:#2b74c8; scale:1.1; box-shadow:0 0 1.2em #6ef3ff,inset 0 0 0 .2em #e9ffff }
+.ep-padgrid button:disabled:not(.lit) { filter:brightness(.67) }
+.ep-negative { container-type:size }
+.ep-iris { height:min(63cqh,84cqw); aspect-ratio:1; position:relative; overflow:hidden; border-radius:50%; outline:2px solid #85cfff }
+.ep-iris button { position:absolute; width:var(--ring); aspect-ratio:1; border-radius:50%; left:50%; top:50%; translate:-50% -50%; rotate:var(--rotation); transition:rotate .28s; overflow:hidden; outline:2px solid #91c7ea; display:grid; place-items:center; cursor:grab }
+.ep-iris button:hover,.ep-iris button:focus-visible { outline:3px solid #fff173; outline-offset:-3px }
+.ep-iris .case-art { position:absolute; top:50%; left:50%; translate:-50% -50%; width:min(63cqh,84cqw); height:min(63cqh,84cqw); pointer-events:none }
+.ep-iris .case-panel { background-size:300% 100% }
+.ep-replay img.ep-case-thumb,.ms-replay img.ep-case-thumb { object-fit:cover; cursor:default }
+.ep-aviation .ep-machine { isolation:isolate }
+@media(max-aspect-ratio:1/1) {
+  .ep-padgrid { display:grid; grid-template-columns:repeat(2,1fr) }
+  .ep-padgrid button { width:4.7em }
+  .ep-terminal .ep-console-title { font-size:1.13em }
+  .ep-desk { background-size:auto 100%; background-position:66% 50% }
+}
+
+.ep-flypast,.ep-sparks { position:absolute; inset:0; pointer-events:none; overflow:hidden }
+.ep-flypast { background:center center/cover }
+.ep-flypast div { position:absolute; width:min(30vw,46dvh); left:18%; top:46%; animation:ep-launch 1.4s cubic-bezier(.12,.76,.25,1) both; filter:hue-rotate(40deg) }
+.ep-flypast div+div { left:auto; right:18%; top:43%; animation-delay:.19s; filter:hue-rotate(100deg) }
+.ep-flypast .ep-jet { animation:ep-soar 2.6s ease-in-out alternate infinite; filter:drop-shadow(0 0 1em #62ffff) }
+.ep-flypast div+div .ep-jet { animation-delay:-1.6s }
+.ep-sparks { background:linear-gradient(#160c5370,transparent 66%) }
+.ep-sparks span { position:absolute; height:0; width:0; animation:ep-burst 2.7s ease-out infinite both; filter:drop-shadow(0 0 .28em currentColor) }
+.ep-sparks i { position:absolute; background:linear-gradient(transparent,currentColor); border-radius:50%; height:7vmin; width:.55vmin; transform-origin:50% 0; transform:translateY(11vmin) }
+.ep-sparks i:nth-child(odd) { transform:translateY(7vmin) scaleY(.8) }
+@keyframes ep-burst { 0% { transform:scale(.05); opacity:0 } 10% { opacity:1 } 53%,100% { transform:translateY(6vh) scale(1); opacity:0 } }
+@keyframes ep-launch { from { transform:translateY(85dvh) scale(2.2) } }
+@keyframes ep-soar { from { transform:translateY(-1.2dvh) rotate(-4deg) } to { transform:translateY(1.2dvh) rotate(4deg) } }
+.ms-hunt .ms-image { cursor:zoom-in }
+@media (prefers-reduced-motion:reduce) {
+  .ep-sparks,.ep-confetti { display:none }
+  .ep-flypast div,.ep-flypast .ep-jet { animation:none }
+}
