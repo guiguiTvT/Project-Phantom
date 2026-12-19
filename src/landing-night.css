@@ -1,0 +1,59 @@
+/* Episode 35 only. The workshop shares the underlying cinematic components. */
+.td-landing35 :is(.td-inside small,.td-letter small,.td-toast small,.td-aside,.td35-transcript) {color:#000}
+.td-landing35 .td35-changes {
+  position:absolute;top:calc(100% + .42em);width:max-content;left:50%;transform:translateX(-50%);
+  display:flex;gap:.4em;pointer-events:none;z-index:3;font-weight:950;font-size:.87em;
+  animation:td35-feedback 1.85s both;
+}
+.td35-changes b {background:var(--nav);border:1px solid #fff9;border-radius:2em;padding:.24em .86em;color:var(--mint)}
+.td35-changes .td35-p {color:#ffab83}
+@keyframes td35-feedback {
+  0% {opacity:0;translate:0 -.45em}
+  12%,72% {opacity:1;translate:0 0}
+  100% {opacity:0;translate:0 -.56em}
+}
+.td35-box {padding:.55em;background:var(--paper);border:var(--pen);border-radius:.5em;box-shadow:.24em .28em var(--nav);transform:rotate(2deg)}
+.td35-bag,.td35-player {position:relative;aspect-ratio:2;width:100%;background:var(--nav) url('/art/stories/td-l35-panels.png') center 0/100% 300% no-repeat;border-radius:.32em}
+.td35-box div+div {margin-top:.55em;display:flex;align-items:center;justify-content:center;font-size:.87em;gap:.4em;font-weight:850}
+.td35-player {background-position:center 50%;overflow:hidden}
+.td35-player.td35-audio {background:var(--nav);color:var(--mint);display:flex;justify-content:center;align-items:center;gap:.75em}
+.td35-player video {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.td35-player [hidden] {display:none}
+.td35-phone {display:flex;align-items:center;gap:1em;font-size:1.2em}
+.td35-player .td35-phone .td-wave {margin:0}
+.td35-listen {display:flex;gap:.45em}
+.td-landing35 .td35-listen button {display:flex;align-items:center;justify-content:center;gap:.42em;flex:1;
+  font-size:.9em;font-weight:900;color:var(--nav);padding:.55em .23em;background:white;border:var(--pen);border-radius:.5em}
+.td-landing35 .td35-listen button[aria-pressed=true] {background:var(--mint)}
+.td35-transcript {line-height:1.45;font-size:.87em;text-wrap:balance;min-height:2.9em}
+.td-landing35 .td35-compare .td-inside {padding:.65em;gap:.49em}
+.td35-sum {font-size:1.95em;font-weight:950;text-align:center}
+.td35-state {text-align:center;font-weight:850;color:var(--col)}
+.td35-missed {display:flex;align-items:center;gap:.4em;font-weight:900;color:#a72b1c}
+.td-landing35 .td-actions {gap:.62em}
+.ws-landing .td-landing35 .td-actions button {font-size:.98em;justify-content:center;gap:.35em;padding:.6em .33em;white-space:nowrap}
+.td-landing35 .td-actions button:first-child {flex:1.35}
+.td-landing35 .td-actions button:not(:first-child) {background:white}
+.td-landing35 .td-actions button:hover {background:#dce8ff}
+.td-landing35 .td-fact .lucide-bell-ring {color:#ab3322}
+.td-landing35 .td-alarm button:not(.set) strong,.td-landing35 .td-alarm button:not(.set) span {color:white}
+.td-landing35 .td-remind {color:#000}
+@media (max-aspect-ratio:11/10), (max-width:950px) {
+  .td-landing35 .td35-changes {top:calc(100% + 3.2em)}
+}
+@media (max-aspect-ratio:1/1) {
+  .td-landing35 .td-print:has(.td35-bag) {width:min(76vw,40dvh)}
+  .td-landing35 .td35-compare {font-size:.98em}
+  .td-landing35 .td-actions {gap:.48em}
+  .ws-landing .td-landing35 .td-actions button {font-size:.94em;min-width:0}
+  .td-landing35 .td-actions button:nth-child(3) svg {display:none}
+}
+@media (max-aspect-ratio:1/1) and (max-height:740px), (min-aspect-ratio:1001/1000) and (max-height:540px) {
+  .td-landing35:not([data-id="q1"]) .td35-changes {top:calc(100% + .5em)}
+}
+@media (min-aspect-ratio:1001/1000) and (max-height:540px) {
+  .td-landing35 .td-view-compare {font-size:2.58dvh}
+}
+@media (prefers-reduced-motion:reduce) {
+  .td-landing35 .td35-changes {animation:none}
+}

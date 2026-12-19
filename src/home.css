@@ -1,0 +1,114 @@
+/* Let only the landing page grow with the viewport. Dialogs and the game stage keep their own sizing. */
+body:has(.mh-home) { --home-unit:clamp(16px,calc(8px + .61vw),38px); }
+.mh-body .mh-formats a { display:flex; flex-direction:column; }
+.mh-body .mh-formats strong { padding-bottom:0; }
+.mh-body .mh-formats small { padding:7px 16px 16px; color:var(--muted); line-height:1.5; text-wrap:balance; }
+.mh-body .mh-story h3 button { text-wrap:balance; }
+.mh-home .home-hero-copy p { text-wrap:pretty; }
+.mh-body .home-case-small .case-photo { background-size:cover; }
+.mh-body .home-case-copy h3 button:focus-visible { outline-offset:4px; }
+.mh-body .home-case-art:focus-visible { outline-offset:-5px; }
+.mh-template-grid .template-card { display:flex; flex-direction:column; }
+.mh-template-grid .template-card-body { display:flex; flex-direction:column; flex:1; }
+.mh-template-grid .button-row { margin-top:auto; }
+.mh-template-grid .template-action { flex:0 0 auto; }
+.mh-template-grid .button { padding-inline:12px; }
+@media (min-width:1061px) {
+  body:has(.mh-home) :is(.header-inner,.home-hero-inner,.footer-inner,.mh-current>.container,.mh-body) {
+    width:calc(100% - clamp(72px,9vw,460px)); font-size:var(--home-unit);
+  }
+  body:has(.mh-home) :is(.header-inner,.footer-inner) { min-height:4.8em; }
+  body:has(.mh-home) .brand { gap:.6em; }
+  body:has(.mh-home) .brand-icon { width:2.9em; height:2.9em; flex-basis:2.9em; }
+  body:has(.mh-home) .brand strong { font-size:1.22em; }
+  body:has(.mh-home) .site-nav { gap:2vw; }
+  body:has(.mh-home) .site-nav a { font-size:1em; }
+  body:has(.mh-home) .site-nav a.active::after { height:.18em; }
+  body:has(.mh-home) .footer-links { font-size:.9em; gap:1.7em; }
+  body:has(.mh-home) .button.header-action { padding:.68em 1.1em!important; min-height:2.9em!important; font-size:.93em!important; }
+  body:has(.mh-home) :is(.header-inner,.mh-home,.mh-current,.mh-body) svg { width:1.2em; height:1.2em; flex:none; }
+  body:has(.mh-home) :is(.header-inner,.mh-home,.mh-body) .button { border-radius:.62em; padding:.75em 1.05em; gap:.52em; font-size:.97em; }
+  .mh-home .home-hero-inner { min-height:min(40vw,68svh); grid-template-columns:46fr 54fr; gap:3vw; }
+  .mh-home .home-hero-copy { padding:clamp(32px,min(4vw,5.5svh),115px) 0; min-width:0; }
+  .mh-home .home-hero-kicker { gap:.55em; margin-bottom:1.45em; font-size:.88em; }
+  .mh-home .home-hero-kicker span { margin-left:.6em; padding-left:1em; font-size:.79em; }
+  .mh-home .home-hero-copy h1 { max-width:none; font-size:clamp(68px,min(7.2vw,14.2svh),320px); }
+  .mh-home .home-hero-copy h1 em::after { height:.054em; bottom:-.03em; }
+  .mh-home .home-hero-copy>p { width:auto; max-width:none; white-space:normal; font-size:1.04em; text-wrap:pretty; margin:1.56em 0; }
+  .mh-home .button-row { gap:.82em; }
+  body:has(.mh-home) .mh-home .button-row .button { min-height:3.2em; padding-inline:1.35em; font-size:1.02em; }
+  .mh-home .home-hero-visual img { width:100%; height:100%; max-width:100%; object-position:70% bottom; }
+  .mh-current>.container { min-height:6em; gap:2.2em; }
+  .mh-current a { gap:.9em; }
+  .mh-current a small,.mh-body .mh-meta { font-size:.85em; }
+  .mh-current a strong { margin-top:.35em; }
+  .mh-current .mh-rank-icon { width:3.2em; height:3.2em; }
+  body:has(.mh-home) .mh-current .mh-rank-icon svg,.mh-current .container a:last-child>svg:first-child { width:1.65em; height:1.65em; }
+  .mh-current .mh-track { height:.62em; border-radius:.44em; }
+  .mh-body { padding-bottom:3.75em; }
+  .mh-body .section-heading,.mh-body .home-editorial-section { margin-top:3.4em; }
+  .mh-body .section-heading { margin-bottom:1.55em; }
+  .mh-body .section-heading h2 { font-size:2.55em; }
+  .mh-body .section-heading p,.mh-body .mh-create p { margin-top:.45em; font-size:.95em; }
+  .mh-body :is(.mh-stories,.mh-formats) { gap:1.4em; }
+  .mh-body :is(.mh-story,.mh-formats a) { border-radius:1em; box-shadow:.2em .23em 0 #18284b; }
+  .mh-body .mh-cover>span { font-size:.86em; left:1.1em; bottom:.95em; padding:.4em .65em; gap:.45em; border-radius:.48em; }
+  .mh-body .mh-meta { margin:1.2em 1.4em .68em; }
+  .mh-body .mh-story h3 { font-size:1.33em; margin-inline:.9em; }
+  .mh-body .mh-story p { font-size:.94em; margin:.6em 1.28em 1.25em; }
+  .mh-body .mh-actions { padding:.95em 1.28em; font-size:.94em; }
+  .mh-body .mh-actions a { font-size:1.06em; }
+  .mh-body .home-section-heading { padding-bottom:.9em; margin-bottom:1.65em; }
+  .mh-body .home-section-heading>div { gap:1.05em; }
+  .mh-body .home-section-heading h2 { font-size:3.1em; }
+  .mh-body .paper-label { font-size:.8em; padding:.32em .7em; }
+  .mh-body .home-case-layout { gap:2em; }
+  .mh-body .home-case-large { padding-right:2em; }
+  .mh-body .home-case-large .home-case-art { height:auto; aspect-ratio:1.64; }
+  .mh-body .home-case-copy { padding-top:1.1em; }
+  .mh-body .home-case-copy .chip { font-size:.79em; padding:.3em .62em; margin-bottom:.68em; }
+  .mh-body .home-case-copy h3 { font-size:2.5em; }
+  .mh-body .home-case-copy p { font-size:.98em; max-width:none; margin:.65em 0 .9em; }
+  .mh-body .home-case-link { font-size:.89em; }
+  .mh-body .home-case-side { gap:1.5em; }
+  .mh-body .home-case-small { gap:1.15em; }
+  .mh-body .home-case-small:not(:last-child) { padding-bottom:1.5em; }
+  .mh-body .home-case-small .home-case-copy { justify-content:center; padding:.4em 0; }
+  .mh-body .home-case-small .home-case-copy h3 { font-size:1.65em; }
+  .mh-body .home-case-small .home-case-copy p { font-size:.93em; -webkit-line-clamp:3; }
+  .mh-body .mh-formats strong { padding:.88em .9em 0; font-size:1.15em; }
+  .mh-body .mh-formats small { padding:.55em 1.18em 1.25em; font-size:.88em; }
+  .mh-body .mh-create { padding:2.1em; margin-top:3.3em; border-radius:1em; }
+  .mh-body .mh-create h2 { font-size:1.55em; }
+  .mh-body .mh-create nav { gap:.55em; }
+  .mh-body .mh-create nav a { font-size:.92em; padding:.78em; gap:.5em; }
+}
+@media (min-width:751px) and (max-width:1060px) {
+  .mh-home .home-hero-inner { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:2vw; }
+  .mh-home .home-hero-copy p { font-size:15px; width:auto; white-space:normal; text-wrap:pretty; }
+  .mh-home .home-hero-visual img { object-position:center bottom; max-width:102%; }
+  .mh-home .home-hero-copy .button { padding-inline:13px; font-size:14px; }
+  body:has(.mh-home) .header-inner { gap:10px; }
+  body:has(.mh-home) .site-nav { gap:1.28vw; }
+  body:has(.mh-home) .brand { gap:6px; }
+  body:has(.mh-home) .brand strong { font-size:17px; }
+  body:has(.mh-home) .header-action { padding-inline:10px!important; }
+}
+@media (min-width:751px) and (max-width:900px) {
+  body:has(.mh-home) .header-action { display:none; }
+  body:has(.mh-home) .site-nav .mh-profile-mobile { display:flex; }
+  .mh-body .mh-formats { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:750px) {
+  .mh-body .mh-formats small { font-size:12px; padding:6px 9px 10px; }
+  .mh-body .section-heading,.mh-body .home-section-heading { gap:6px; }
+  .mh-body .home-section-heading h2 { font-size:clamp(32px,8.6vw,48px); }
+  .mh-body .home-case-small .home-case-copy { gap:3px; }
+  .mh-body .home-case-small .home-case-copy p { -webkit-line-clamp:3; }
+  .mh-body .section-heading h2 { font-size:clamp(23px,6.8vw,31px); }
+  .mh-template-grid .button { padding-inline:7px; }
+}
+@media(max-width:550px) {
+  .mh-template-grid { grid-template-columns:minmax(0,1fr); }
+  .mh-template-grid .template-card-body { padding:14px; }
+}

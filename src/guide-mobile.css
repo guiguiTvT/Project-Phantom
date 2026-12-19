@@ -1,0 +1,26 @@
+/* Keep the print sheet at A4, but pair each heading with its text on a phone. */
+.ga-set {display:contents}
+@media screen and (max-width:840px) {
+  body:not(.pdf-export) .print-guide {
+    width:min(600px,calc(100% - 26px));
+    & .guide-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    & .guide-toolbar a,& .guide-toolbar button {min-width:0;padding-inline:6px;font-size:14px}
+    & .guide-a4 {width:100%;height:auto;zoom:1;border:none;box-shadow:none;padding:0;gap:12px}
+    & .ga-nav,& .ga-collab,& .ga-dots,& .ga-strip,& .ga-hero-foot {display:none}
+    & .ga-top {justify-content:space-between}
+    & .ga-hero {padding:16px}
+    & .ga-hero-body {grid-template-columns:minmax(0,1fr);gap:16px}
+    & .ga-title h1 {font-size:clamp(28px,7.8vw,40px);line-height:1.2;overflow-wrap:anywhere}
+    & .ga-card {min-height:0;gap:6px}
+    & .ga-card-bar {margin-top:6px;font-size:14px}
+    & .ga-module {padding:13px;gap:16px}
+    & .ga-set {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+    & .ga-band,& .ga-cols {display:contents}
+    & .ga-band>span {background:var(--ga-blue);color:white;border-radius:24px;padding:8px 12px;font-size:15px}
+    & .ga-cols>div {border:none;padding:0 6px}
+    & .ga-band>span:nth-child(2),& .ga-cols>div:nth-child(2) {order:2}
+    & .ga-band>span:nth-child(3),& .ga-cols>div:nth-child(3) {order:3}
+    & .ga-cols :is(p,li),& .ga-card p {font-size:15px;color:var(--ga-ink);line-height:1.65;overflow-wrap:anywhere}
+    & .ga-num li::before {font-size:12px}
+  }
+}
