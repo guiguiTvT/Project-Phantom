@@ -16,17 +16,29 @@ export function Guide({ game, playHref, notify }) {
     catch (issue) { notify(issue.message); }
     finally { setCopying(false); }
   }
+  async function waitForType() {
+    // Wait for the bundled Song face on devices without a local Song font.
+    if (document.fonts) await document.fonts.ready;
+  }
   async function downloadPdf() {
     if (downloading) return;
     setDownloading(true);
     try {
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+      await waitForType();
       const canvas = await html2canvas(sheetRef.current, {
         scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true,
-        onclone: doc => doc.body.classList.add('pdf-export'),
+        windowWidth: 1200,
+        onclone: async doc => {
+          doc.body.classList.add('pdf-export');
+          await doc.fonts?.ready;
+        },
       });
       const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      pdf.addImage(canvas.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, 210, 297);
+      // Keep the paper proportions even if a custom script needs extra lines.
+      const ratio = Math.min(210 / canvas.width, 297 / canvas.height);
+      const width = canvas.width * ratio, height = canvas.height * ratio;
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', (210-width)/2, (297-height)/2, width, height, undefined, 'FAST');
       pdf.save(`反诈讲解卡-${game.case.name}.pdf`);
       notify('讲解卡 PDF 已开始下载。');
     } catch (error) {
@@ -39,7 +51,7 @@ export function Guide({ game, playHref, notify }) {
     <div className="guide-toolbar no-print">
       <Button href={playHref} icon="play">进入游戏</Button>
       <Button variant="outline" icon="download" disabled={downloading} onClick={downloadPdf}>{downloading ? '正在生成 PDF…' : '下载 PDF'}</Button>
-      <Button variant="outline" onClick={() => window.print()}>打印</Button>
+      <Button variant="outline" onClick={async () => { await waitForType(); window.print(); }}>打印</Button>
       <Button variant="outline" icon="copy" disabled={copying} onClick={copy}>复制群文案</Button>
     </div>
     <article className="guide-a4" ref={sheetRef}>

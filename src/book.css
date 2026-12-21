@@ -194,3 +194,9 @@
     left:5%;right:auto;justify-items:start;
   }
 }
+
+.bk-onward,.bk-voice-actions button {display:inline-flex;align-items:center;justify-content:center;gap:.22em;margin-left:auto;background:var(--mint);color:var(--nav);font-weight:900;white-space:nowrap;border-radius:.52em;padding:.22em .57em}
+.bk-voice-actions {display:flex;gap:.76em;width:100%;margin-top:.3em}
+.bk-scene .bk-voice-actions button {padding:.57em .78em;flex:1;background:var(--mint);color:var(--nav);border-radius:.58em;cursor:pointer}
+.bk-scene .bk-voice-actions button:first-child {background:#e7efff}
+.bk-scene .bk-voice-actions button:hover,.bk-scene .bk-prop:hover .bk-onward {background:white}

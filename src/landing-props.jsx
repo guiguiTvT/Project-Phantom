@@ -2,14 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarDays, ChevronRight, Pause, Play, FolderCheck, Clock3, ContactRound, Delete,
   Landmark, MapPin, MessageCircle, Mic,
-  NotebookPen, Pencil, Phone, PhoneIncoming, Plane, Search,
+  NotebookPen, Pencil, Phone, PhoneOff, PhoneIncoming, Plane, Search,
   Video, VideoOff, Volume2, Wifi,
 } from 'lucide-react';
 import { contact, imagePath, projects, cities } from './landing.mjs';
 
-const family='妈妈', friend='室友小满', momText='落地了没？忙的话给我发个句号也行。';
-const keyText='钥匙放前台啦，明早八点半一起去学校！';
-const eggText='我在厨房煮面，鸡蛋要全熟还是溏心？';
+const family='妈妈', friend='室友小满', momText='落地了没？再激动也得给我发个句号报平安啊。';
+const keyText='公寓的钥匙放前台啦，明早八点半一起去学校！';
+const eggText='我在煮面，水已经开了，鸡蛋要全熟还是溏心？';
 
 function Avatar({mom}) {
   return <span aria-hidden className={'td-avatar '+(mom?'td-mother':'td-xiao')}/>;
@@ -31,11 +31,11 @@ function Window({name,icon:Icon=MessageCircle,children,theme=''}) {
 function Reminder({now=false}){
   return <div className="td-reminder"><CalendarDays/><div><strong>{now?'今天':'明早'} 08:30</strong><div>和小满出门</div></div></div>;
 }
-function Ring({answered=false,pick}){
+function Ring({answered=false,pick,region='上海'}){
   return <div className={'td-ring'+(answered?' picked':'')}>
-    {pick?<button className="td-receiver" aria-label="接听上海来电" onClick={()=>pick()}><Phone fill="currentColor"/></button>
+    {pick?<button className="td-receiver" aria-label="接听来电" onClick={()=>pick()}><Phone fill="currentColor"/></button>
       :<div className="td-receiver"><Phone fill="currentColor"/></div>}
-    <div><strong>上海</strong><div>{answered?'通话中':'来电'}</div></div><Wave/>
+    <div><strong>{region}</strong><div>{answered?'通话中':pick?'接听来电':'来电'}</div></div><Wave/>
   </div>;
 }
 function Wave(){
@@ -58,10 +58,10 @@ function Interview({name}) {
     <CardImage/><b>人物专访　｜　王浩</b><small>上海浦东　·　两年前</small>
   </Window>;
 }
-function Numbers({out,log,prepared,incomingOnly,time}) {
+function Numbers({out,log,prepared,time}) {
   return <Window name={log?'通话记录':out?'浦东公安值班室':prepared?'来电等待':'通话中'} icon={Phone}>
     {!out&&<div className="td-num">{log?<Phone/>:<PhoneIncoming/>}<div><small>{log?'18:06　对方打来时显示的号码':'来电显示'}</small><b>{contact}</b></div></div>}
-    {!incomingOnly&&<div className="td-num"><Landmark/><div><small>{out?'我按官网号码拨出的电话':log?time+'　我按官网号码拨出':'官网公布的办公号码'}</small><b>{contact}</b></div></div>}
+    <div className="td-num"><Landmark/><div><small>{out?'我按官网号码拨出的电话':log?time+'　我按官网号码拨出':'官网公布的办公号码'}</small><b>{contact}</b></div></div>
     {out&&<div className="td-live"><Wave/> 通话中</div>}
   </Window>;
 }
@@ -106,6 +106,41 @@ function Feeds({door=false,look}){
   </Window>;
 }
 
+function VideoIdentity(){
+  return <Window name="视频连线中" icon={Video} theme="td35-video">
+    <div className="td35-split">
+      <div className="td35-badge">
+        <CardImage alt="视频里，证件上的人和专访照片里的王浩长得一样"/>
+        <div><small>警官证</small><b>王浩</b><span>警号 021587</span></div>
+      </div>
+      <div className="td-shot"><CardImage scene="cam" alt="我的视频画面"/><b>我</b></div>
+    </div>
+    <div className="td-live"><i/>电脑镜头已开启 <Wave/></div>
+  </Window>;
+}
+
+// A staged illustration only. Never capture a recording, handwriting or user data.
+function Statement({acted}){
+  return <Window name="道歉视频　·　模拟" icon={Video} theme="td35-statement">
+    <div className="td-shot">
+      <CardImage scene="cam" alt="画面里的我对着电脑镜头"/>
+      <b>{acted?'●　录制中':'等待录制'}</b>
+    </div>
+    <div className="td35-writing" data-write={acted}>
+      <Pencil/><span>{acted?'我自愿配合调查':'手写声明'}</span>
+    </div>
+  </Window>;
+}
+
+function Materials(){
+  return <Window name="王警官要的材料" icon={NotebookPen}>
+    <div className="td35-sent"><FolderCheck/>道歉视频和手写声明已提交</div>
+    <div className="td35-checklist">
+      {['自白书','行动轨迹','职业规划表'].map(title=><div key={title}><i/>{title}</div>)}
+    </div>
+  </Window>;
+}
+
 function Journey(){
   return <Window name="从学生公寓出发" icon={MapPin}>
     <div className="td-trip">
@@ -121,7 +156,7 @@ function Portfolio({pick}){
   return <Window name="我的作品集" icon={NotebookPen} theme="td-folio">
     <div className="td-art-list">
       {Object.values(projects).map(p=><button key={p.id} onClick={()=>pick(p.id)} aria-label={p.subject}>
-        <Work item={p}/><b>{p.subject}</b>
+        <Work item={p}/><b>{p.name}</b><small>{p.subject}</small>
       </button>)}
     </div>
   </Window>;
@@ -137,6 +172,7 @@ function Plan({project,turnedIn,pick}){
     {pick?<div className="td-destinations">{Object.entries(cities).map(([id,name])=>
       <button key={id} onClick={()=>pick(id)}>{name}{project.work}</button>
     )}</div>:<div className="td-ink">{project.job}</div>}
+    {!pick&&<div className="td35-files"><FolderCheck/>已附自白书、行动轨迹和画稿</div>}
     {turnedIn&&<span className="td-opened">已读</span>}
   </div>;
 }
@@ -150,7 +186,7 @@ function Alarm({on,toggle,action}){
   return <div className="td-alarm">
     <div className="td-clock-head"><Clock3/>明早　·　和小满出门</div>
     <button onClick={toggle} role="switch" aria-checked={on} aria-label={action} className={on?'set':''}>
-      <strong>08:30</strong><span>{on?'已开启':'已关闭'}</span><i/>
+      <strong>08:30</strong><span>{action}</span><i/>
     </button>
   </div>;
 }
@@ -159,7 +195,7 @@ function Draft({clear,erased}){
     <Bubble>妈还等你画那间豪宅呢，醒了记得发我啊。</Bubble>
     <div className="td-pending"><small>{erased?'已删除　·　未发送':'草稿　·　未发送'}</small>
       <div className="td-delete-row"><div>{erased?'':'妈，学校说还要补交一笔钱，三十万……'}<i/></div>
-        {clear&&<button aria-label="删掉草稿" disabled={erased} onClick={clear}><Delete/></button>}
+        {clear&&<button aria-label="删掉草稿" disabled={erased} onClick={clear}><Delete/>删掉草稿</button>}
       </div>
     </div>
   </Window>;
@@ -174,10 +210,15 @@ function Amount({view}) {
   </Window>;
 }
 
-function Sketch({p}){
+function Sketch({p,item}){
   return <div className="td-sketch">
     <img src={imagePath('folio')} alt="铅笔淡彩画。半开的箱子、桌子和两条鱼一样的拖鞋，窗外只露出一角红砖楼。"/>
-    {p<100&&<div className="td-hardback" style={{transform:'rotateY('+p*.94+'deg)'}}><NotebookPen/><b>我的速写本</b><small>01　 /　 伦敦</small></div>}
+    {p<100&&<div className="td-hardback" style={{transform:'rotateY('+p*.94+'deg)'}}>
+      <div className="td-bookcloth"/>
+      <div className="td-taped-art"><Work item={item}/></div>
+      <div className="td-elastic"/>
+      <span className="td-page-tab"><ChevronRight/></span>
+    </div>}
   </div>;
 }
 
@@ -195,7 +236,7 @@ const tracks={
 
 // No permission request or live capture. Both speakers, the recording and the
 // lecture footage are fictional. Preserve subtitles when the workshop is muted.
-function Recordings({muted,onHeard}){
+function Recordings({muted,onHeard,next,action}){
   const phone=useRef(null), movie=useRef(null), fallback=useRef(null);
   const [selected,setSelected]=useState('talk');
   const [playing,setPlaying]=useState(null);
@@ -211,7 +252,7 @@ function Recordings({muted,onHeard}){
     for(const other of [phone.current,movie.current,fallback.current])other.pause();
     setSelected(id);setPlaying(null);setUnavailable(false);
     if(wasPlaying)return;
-    clip.currentTime=0;
+    if(clip.ended)clip.currentTime=0;
     try{await clip.play();}
     catch(e){
       if(e.name==='AbortError')return;
@@ -222,8 +263,8 @@ function Recordings({muted,onHeard}){
       setUnavailable(true);
     }
   }
-  const events=id=>({muted,onPlay:()=>setPlaying(id),onEnded:()=>setPlaying(null),
-    onTimeUpdate:e=>{if(!muted&&e.currentTarget.currentTime>=.85)onHeard(id);},
+  const events=id=>({muted,onPlay:()=>setPlaying(id),
+    onEnded:()=>{setPlaying(null);onHeard(id);},
   });
   return <Window name="林妍　/　公开讲座与通话" icon={Video} theme="td35-compare">
     <div className={'td35-player '+(selected==='phone'?'td35-audio':'')}>
@@ -238,6 +279,7 @@ function Recordings({muted,onHeard}){
         {playing===id?<Pause/>:<Play/>}{t.name}</button>)}
     </div>
     <div className="td35-transcript" aria-live="polite">{muted?'〔静音〕':unavailable?'〔字幕〕':''}{tracks[selected].line}</div>
+    <button className="td35-account" onClick={()=>next()}>{action}<ChevronRight/></button>
   </Window>;
 }
 
@@ -253,18 +295,22 @@ export function Prop({frame:f,progress,next,sound,act,acted,onHeard}){
   switch(f.view){
     case 'inbox':return <><span className="td-online"><Wifi/> 已连接网络</span><Notification mom>{momText}</Notification><Notification>{keyText}</Notification></>;
     case 'mom':return <Window name={family}><Bubble>{momText}</Bubble><Bubble mine>。</Bubble><Bubble>你还真就发个句号啊。</Bubble></Window>;
-    case 'keys':return <><Window name={family}><Bubble mine>落地了！等我到公寓，画张英国“豪宅”给你看。</Bubble></Window><Notification>{keyText}</Notification></>;
-    case 'calendar':return <><Reminder/><Ring pick={next}/></>;
-    case 'first':return <Ring answered/>;
+    case 'keys':return <><Window name={family}><Bubble mine>我到公寓了！收拾一下，马上画给你看。</Bubble></Window><Notification>{keyText}</Notification></>;
+    case 'calendar':return <><Reminder/><Ring region="英国" pick={next}/></>;
+    case 'first':return <Ring answered region="英国"/>;
+    case 'hangup':return <div className="td-live"><PhoneOff/> 上海　·　通话结束</div>;
+    case 'credential':return <VideoIdentity/>;
+    case 'statement':return <Statement acted={acted}/>;
+    case 'materials':return <Materials/>;
     case 'luggage':return <Ticket/>;
     case 'bag':return <CasePicture/>;
     case 'directory':return <Window name="上海浦东　/　公开信息" icon={Landmark}>
       <small>办公号码</small><strong>{contact}</strong>
-      <button className="td-hit" onClick={()=>next()}><CardImage/><div><b>专访　王浩</b><small>两年前</small></div><ChevronRight/></button>
+      <button className="td-hit" onClick={()=>next()}><CardImage/><div><b>专访　王浩</b><small>两年前 · 点开专访</small></div><ChevronRight/></button>
     </Window>;
     case 'press':return <Interview name="王浩　上海浦东"/>;
     case 'prepared':case 'numbers':case 'outgoing':case 'log':
-      return <Numbers time={f.time} prepared={f.view==='prepared'} out={f.view==='outgoing'} log={f.view==='log'} incomingOnly={f.incomingOnly}/>;
+      return <Numbers time={f.time} prepared={f.view==='prepared'} out={f.view==='outgoing'} log={f.view==='log'}/>;
     case 'connected':return <Ring answered/>;
     case 'journey':return <Journey/>;
     case 'calendarOnly':return <Reminder/>;
@@ -286,7 +332,7 @@ export function Prop({frame:f,progress,next,sound,act,acted,onHeard}){
     case 'both':return <Window name="王警官"><Bubble>得先交五十万。</Bubble><Bubble mine>家里最多凑到三十万……</Bubble><Bubble>那就按三十万办吧。</Bubble></Window>;
     case 'manual':return <Dial next={next} sound={sound}/>;
     case 'tremble':return <span className="td-online"><Avatar/> 小满　·　室友</span>;
-    case 'compare':return <Recordings muted={sound.muted} onHeard={onHeard}/>;
+    case 'compare':return <Recordings muted={sound.muted} onHeard={onHeard} next={next} action={f.action}/>;
     case 'sent':return <Window name={family}><Bubble mine>妈，学校说要补学费，三十万，能帮我凑一下吗？</Bubble><Bubble>缴费单呢？</Bubble></Window>;
     case 'honest':return <Window name={family}><Bubble mine>妈，有人说我的卡涉案了，要交三十万才能留下来。</Bubble><div className="td-live"><Phone/> 妈妈　·　通话中 <Wave/></div></Window>;
     case 'request':return <Window name={family}><Bubble mine>代收学费　·　陈某某<br/>¥ 300,000.00</Bubble></Window>;
@@ -295,9 +341,8 @@ export function Prop({frame:f,progress,next,sound,act,acted,onHeard}){
     case 'pause':return <Window name={family}><Bubble mine>先别转！</Bubble><Bubble>好，我等你电话。</Bubble></Window>;
     case 'honestEnd':case 'admit':return <span className="td-live"><Phone/>妈妈　·　通话中 <Wave/></span>;
     case 'missed':return <Window name="未接来电" icon={PhoneIncoming}><div className="td35-missed"><PhoneIncoming/>上海　× 4</div></Window>;
-    case 'ultimatum':return <Window name="短信　·　上海"><Bubble>马上回电话，否则今晚必须回国。</Bubble></Window>;
     case 'evidence':return <span className="td-live"><FolderCheck/>聊天记录和转账回单已保存</span>;
-    case 'sketch':return <Sketch p={progress}/>;
+    case 'sketch':return <Sketch p={progress} item={f.project}/>;
     case 'drawing':return <Sketch p={100}/>;
     default:return null;
   }

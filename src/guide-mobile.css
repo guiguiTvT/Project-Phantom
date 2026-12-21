@@ -1,26 +1,51 @@
-/* Keep the print sheet at A4, but pair each heading with its text on a phone. */
-.ga-set {display:contents}
-@media screen and (max-width:840px) {
+/* The reading layout grows with the text. Print and PDF always use the A4 rules. */
+@media screen {
+  body:not(.pdf-export) .print-guide .guide-a4 {
+    --ga-body: 17px; --ga-small: 15px; --ga-caption: 14px; --ga-heading: 21px;
+    --ga-gap: 16px; --ga-gutter: 16px; --ga-leading: 1.65;
+    width: min(1030px,100%); min-height: 0; padding: clamp(18px,2.5vw,34px);
+    border: 1px solid var(--line); box-shadow: 0 22px 50px #1523421f;
+  }
   body:not(.pdf-export) .print-guide {
-    width:min(600px,calc(100% - 26px));
-    & .guide-toolbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    & .guide-toolbar a,& .guide-toolbar button {min-width:0;padding-inline:6px;font-size:14px}
-    & .guide-a4 {width:100%;height:auto;zoom:1;border:none;box-shadow:none;padding:0;gap:12px}
-    & .ga-nav,& .ga-collab,& .ga-dots,& .ga-strip,& .ga-hero-foot {display:none}
-    & .ga-top {justify-content:space-between}
-    & .ga-hero {padding:16px}
-    & .ga-hero-body {grid-template-columns:minmax(0,1fr);gap:16px}
-    & .ga-title h1 {font-size:clamp(28px,7.8vw,40px);line-height:1.2;overflow-wrap:anywhere}
-    & .ga-card {min-height:0;gap:6px}
-    & .ga-card-bar {margin-top:6px;font-size:14px}
-    & .ga-module {padding:13px;gap:16px}
-    & .ga-set {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-    & .ga-band,& .ga-cols {display:contents}
-    & .ga-band>span {background:var(--ga-blue);color:white;border-radius:24px;padding:8px 12px;font-size:15px}
-    & .ga-cols>div {border:none;padding:0 6px}
-    & .ga-band>span:nth-child(2),& .ga-cols>div:nth-child(2) {order:2}
-    & .ga-band>span:nth-child(3),& .ga-cols>div:nth-child(3) {order:3}
-    & .ga-cols :is(p,li),& .ga-card p {font-size:15px;color:var(--ga-ink);line-height:1.65;overflow-wrap:anywhere}
-    & .ga-num li::before {font-size:12px}
+    & .ga-title h1 { font-size: clamp(50px,5.5vw,62px); }
+    & .ga-hero { padding: 19px 22px; }
+    & .ga-card { padding: 15px; gap: 9px; }
+    & .ga-module { padding: 18px; }
+    & .ga-hero-body { grid-template-columns: minmax(0,.94fr) minmax(0,1.06fr); margin-block: 10px 14px; }
+    & .ga-hero-foot { position: relative; top: auto; right: auto; justify-content: space-between; }
+    & .ga-strip figure { aspect-ratio: 2.15; }
+    & .ga-nav { font-size: 15px; }
+  }
+}
+@media screen and (max-width:920px) {
+  body:not(.pdf-export) .print-guide {
+    width:min(680px,calc(100% - 26px));
+    & .guide-toolbar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    & .guide-toolbar .button { min-width:0; padding-inline:4px; font-size:16px; }
+    & .guide-a4 { --ga-body:18px; --ga-heading:20px; --ga-small:15px; --ga-gap:13px; border:none; box-shadow:none; padding:0; background:transparent; }
+    & .ga-nav,& .ga-collab,& .ga-strip,& .ga-hero-foot { display:none; }
+    & .ga-top { justify-content:space-between; }
+    & .ga-user { padding-inline:7px; }
+    & .ga-search { font-size:16px; }
+    & .ga-hero { padding:14px; }
+    & .ga-hero-body { grid-template-columns:minmax(0,1fr); gap:16px; margin-bottom:5px; }
+    & .ga-title h1 { font-size:clamp(36px,10vw,50px); }
+    & .ga-card { padding:12px; gap:8px; }
+    & .ga-card-bar { margin-top:5px; font-size:16px; }
+    & .ga-module { padding:12px; gap:18px; }
+    & .ga-set { grid-template-columns:minmax(0,1fr); }
+    & .ga-band,& .ga-cols { display:contents; }
+    & .ga-band>span { background:var(--ga-sky); border-radius:22px; padding:7px 12px; }
+    & .ga-cols>div { border:none; padding:0 5px; }
+    & .ga-band>span:nth-child(2),& .ga-cols>div:nth-child(2) { order:2; }
+    & .ga-band>span:nth-child(3),& .ga-cols>div:nth-child(3) { order:3; }
+  }
+}
+@media screen and (max-width:380px) {
+  body:not(.pdf-export) .print-guide {
+    & .ga-brand { font-size:16px; }
+    & .ga-user { font-size:14px; }
+    & .ga-user svg { display:none; }
+    & .ga-card-top span { padding-inline:6px; }
   }
 }

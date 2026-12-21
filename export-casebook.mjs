@@ -16,7 +16,7 @@ function collect(id,index){
   const scenes=[],paths=[],seen=new Map();
   function save(frame){
     const {time,who,line,aside,details,label,front,back,options,before,action,kind,gesture,choice}=frame;
-    const place=abroad?(frame.art==='rainflight'?'伦敦上空':frame.art==='walkout'?'上学路上':'学生公寓'):frame.place;
+    const place=abroad?(frame.art==='rainflight'?'英国 · 伦敦':frame.art==='walkout'?'上学路上':'学生公寓'):frame.place;
     const row={time,place,who,line,aside,details,label,front,back,before,action,kind,options,choice};
     if(gesture==='portfolio'){row.choice='portfolio';row.options=Object.values(projects).map(v=>v.name)}
     if(gesture==='city'){row.choice='city';row.options=Object.values(cities).map(v=>v+frame.project.work)}
@@ -32,12 +32,13 @@ function collect(id,index){
       return;
     }
     if(abroad){
-      const extended=play.frames.some(f=>f.gesture==='portfolio');
-      for(const portfolio of (extended?Object.keys(projects):[null])){
-        for(const city of (extended?Object.keys(cities):[null])){
-          const a=extended?{...picked,portfolio,city}:picked;
+      for(const portfolio of Object.keys(projects)){
+        for(const city of Object.keys(cities)){
+          const a={...picked,portfolio,city};
           const track=story(a);
-          paths.push({picked:a,frames:track.slice(1).map(save),reflection:recap(a).facts});
+          const {title,facts,issues}=recap(a);
+          paths.push({picked:a,frames:track.slice(1).map(save),
+            reflection:[title,...facts,...issues.map(i=>i.action+'。'+i.consequence+'。'+i.fix+'。')]});
         }
       }
     }else{

@@ -41,6 +41,27 @@ test('图鉴、闯关和预警均有各自的案情、提醒、讲解卡和个�
     for(const path of allPaths(book)){
       const v=debrief({game:g,report:{},...path});
       assert.equal(v.id,id);
+      assert.ok(v.headline&&v.methods.length===3&&v.protection.length===3,id);
+      const stopped=v.key==='close'&&!!path.records.at(-1).issue;
+      assert.equal(v.highlights.length+v.risks.length,v.decisions.length+Number(stopped),id);
+      if(stopped){
+        assert.match(v.risks.at(-1).act,/^差点/);
+        if(id==='wh-flow'){
+          assert.match(v.headline,/没刷/);
+          assert.doesNotMatch(JSON.stringify(v.decisions),/钱进了汽配店/);
+          assert.match(v.highlights.at(-1).note,/没有被转到汽配店/);
+        }
+      }
+      if(id==='wh-flow'&&v.key==='lost')assert.match(v.headline,/陈女士没收到退款/);
+      for(const action of [...v.highlights,...v.risks]){
+        assert.ok(action.act&&action.note,id);
+        assert.doesNotMatch(action.act,/[？?]|怎么办/);
+      }
+      for(const [heading,body] of [...v.methods,...v.protection]){
+        assert.ok(heading&&body,id);
+        assert.doesNotMatch(heading,/[？?]|怎么办/);
+      }
+      assert.ok(v.methods.every(row=>row[2]?.length>10),id);
       assert.ok(v.quote&&v.title&&v.label,id);
       assert.deepEqual(v.actions,guide.steps,id);
       assert.deepEqual(v.decisions.map(d=>d.label),path.records.filter(r=>!r.personal).map(r=>r.label),id);
@@ -57,8 +78,12 @@ test('图鉴、闯关和预警均有各自的案情、提醒、讲解卡和个�
   assert.equal(runs,328);
 });
 
-test('落地之后按实际经过复盘，提前核实、止付和已付款各自有对应的选择',()=>{
+test('落地之后按实际经过复盘，独自接听、止付和已付款各自有对应的选择',()=>{
   const game=storyEdition(normal('police'),route('library'));
+  const guide=teachingReview(game);
+  assert.match(guide.opening,/移民局/);
+  assert.match(guide.flags[0],/移民局.*转接.*浦东公安/);
+  assert.match(guide.topics.join(''),/王浩.*住酒店.*妈妈/);
   const outcomes=new Set();
   const visit=answers=>{
     const frames=story(answers);
@@ -70,14 +95,22 @@ test('落地之后按实际经过复盘，提前核实、止付和已付款各�
     const landingRecap=recap(answers);
     const v=debrief({game,report:{landingRecap},frames,answers});
     outcomes.add(v.key);
-    if(answers[1]==='B'){
-      assert.doesNotMatch(JSON.stringify(v),/三十万|五十万|职业规划|那位奶奶/);
-      assert.match(v.quote,/值班室/);
-    }else{
-      assert.match(JSON.stringify(v.moments),/职业规划/);
-      if(v.key==='lost')assert.match(v.quote,/三十万已经转出/);
-      if(answers[6]==='B')assert.match(v.quote,/叫停/);
-    }
+    assert.equal(v.methods.length,13);
+    assert.equal(v.protection.length,6);
+    assert.match(v.methods.map(row=>row[0]).join(''),/伪造来电显示.*视频监视.*愧疚.*临时改价.*冒用检察官/);
+    assert.ok(v.methods.every(row=>row[1]&&row[2]));
+    assert.ok(v.highlights.some(h=>v.key==='lost'?h.act.includes('联系银行'):h.act.includes('独立回拨')));
+    assert.equal(v.risks.length,v.decisions.filter(r=>r.risk).length);
+    for(const [heading] of [...v.methods,...v.protection])assert.doesNotMatch(heading,/[？?]|怎么办/);
+    assert.deepEqual(v.landing,landingRecap);
+    assert.match(JSON.stringify(v.moments),/移民局.*订酒店.*自白书.*行动轨迹.*职业规划.*陈某某/);
+    if(v.key==='lost')assert.match(v.quote,/三十万已经转出/);
+    if(answers[5]==='B')assert.match(v.quote,/叫停/);
+    assert.equal(v.correction?.choice||0,landingRecap.checkpoint);
+    assert.deepEqual(v.decisions.map(d=>d.risk),Object.keys(answers).filter(k=>/^\d+$/.test(k))
+      .map(k=>answers[k]===(k==='1'?'B':'A')));
+    assert.match(v.decisions[0].note,/小满/);
+    assert.match(v.decisions[3].note,/陈某某|值班室/);
     assert.equal(v.decisions.length,frames.filter(f=>f.choice).length);
     for(const d of v.decisions){
       const state=advance({answers,index:frames.length-1,frame},{retry:d.retry.choice});

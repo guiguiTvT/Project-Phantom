@@ -89,20 +89,32 @@ function Prop({f,opened,open,replay}){
     }else setSwipe(Math.min(1,Math.abs(e.clientX-drag.current)/rect.width*1.6));
   }
   useEffect(()=>{if(!opened&&(scratched.length>=10||swipe>=.92))open();},[swipe,scratched,opened]);
+  const onward=<span className="bk-onward">继续<ChevronsRight/></span>;
+  if(kind==='audio'&&opened)return <div className="td-playfield bk-playfield">
+    <div className="bk-prop bk-audio is-open">
+      <div className="bk-ribbon"><Icon/>{f.label}</div>
+      <div className="bk-body"><strong>{f.front}</strong><span>{f.back}</span>
+        <div className="bk-voice-actions">
+          <button onClick={replay}><RotateCcw/>重听</button>
+          <button onClick={open}>继续<ChevronsRight/></button>
+        </div>
+      </div>
+    </div>
+  </div>;
   if(kind==='photo')return <div className="td-playfield bk-playfield">
     <button className={'bk-prop bk-photo'+(opened?' is-open':'')} aria-label={opened?'继续':f.action} onClick={open}>
-      <span className="bk-ribbon"><Camera/>{f.label}</span>
+      <span className="bk-ribbon"><Camera/>{f.label}{opened&&onward}</span>
       <span className="bk-snapshot"><img src="/art/stories/print-shop-photo.png" alt="印花店的工作台上，蓝书包印着一只歪耳朵的黄猫，旁边放着一盆薄荷"/></span>
       <span className="bk-image-title">{opened?f.back:<><ZoomIn/>{f.action}</>}</span>
     </button>
   </div>;
   return <div className="td-playfield bk-playfield">
-    <button className={'bk-prop bk-'+kind+(opened?' is-open':'')} aria-label={opened?(kind==='audio'?'重新播放':'看完了'):f.action}
+    <button className={'bk-prop bk-'+kind+(opened?' is-open':'')} aria-label={opened?'继续':f.action}
       style={{'--slide':opened?1:swipe}}
       onPointerDown={e=>{if(!interactive||!e.isPrimary||opened)return;drag.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId);rub(e);}}
       onPointerMove={rub} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}}
-      onClick={e=>{if(opened&&kind==='audio'){replay();return;}open();}}>
-      <span className="bk-ribbon"><Icon/>{f.label}<i/><i/><i/></span>
+      onClick={open}>
+      <span className="bk-ribbon"><Icon/>{f.label}{opened?onward:<><i/><i/><i/></>}</span>
       <span className={f.details?"bk-body bk-detailed":"bk-body"}>
         {kind==='call'&&<span className="bk-caller"><Phone fill="currentColor"/></span>}
         {kind==='audio'&&<span className="bk-wave">{[2,4,1,3,6,8,2,4,7,10,5,1,2,6,3,1,4,2].map((v,i)=><i key={i} style={{height:v*10+'%',animationDelay:i*-.1+'s'}}/>)}</span>}
@@ -116,7 +128,7 @@ function Prop({f,opened,open,replay}){
         </span>:kind==='ticket'&&<span className="bk-barcode"/>}
         {['cut','switch'].includes(kind)&&<span className="bk-knob"><i/></span>}
         <span className="bk-flap">
-          <span aria-hidden={!opened}>{f.back}{kind==='audio'&&opened&&<RotateCcw/>}</span>
+          <span aria-hidden={!opened}>{f.back}</span>
           {finger?<span className="bk-foil">{Array.from({length:15},(_,i)=><i key={i} style={{opacity:opened||scratched.includes(i)?0:1}}/>)}</span>
             :<span className="bk-cover-seal">{f.action}<ChevronsRight/></span>}
         </span>
@@ -176,7 +188,7 @@ function Beat({f,next,sound,game,session,fail,journal}){
     </span>}
     {f.trail&&<MoneyTrail spent={f.trail==='spent'}/>}
     {hasItem&&<Prop f={f} opened={opened} replay={playVoice} open={()=>{if(performance.now()>blockReclick.current){blockReclick.current=performance.now()+350;advance();}}}/>}
-    <Dialogue journal={journal} f={opened?{...f,action:'继续'}:f.before?{...f,line:f.before}:f} next={advance}/>
+    <Dialogue journal={journal} propOwnsAction={hasItem} f={!opened&&f.before?{...f,line:f.before}:f} next={advance}/>
   </>;
 }
 const caseKey=game=>game.edition==='workshop'?null:game.alert==='wh-flow'?'wh-flow':game.case.id;

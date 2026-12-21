@@ -36,7 +36,7 @@
 .td-landing35 .td-actions button:not(:first-child) {background:white}
 .td-landing35 .td-actions button:hover {background:#dce8ff}
 .td-landing35 .td-fact .lucide-bell-ring {color:#ab3322}
-.td-landing35 .td-alarm button:not(.set) strong,.td-landing35 .td-alarm button:not(.set) span {color:white}
+.td-landing35 .td-alarm button:not(.set) strong {color:white}
 .td-landing35 .td-remind {color:#000}
 @media (max-aspect-ratio:11/10), (max-width:950px) {
   .td-landing35 .td35-changes {top:calc(100% + 3.2em)}
@@ -57,3 +57,53 @@
 @media (prefers-reduced-motion:reduce) {
   .td-landing35 .td35-changes {animation:none}
 }
+
+/* The incoming video is a drawing, including both sides of the call. */
+.td-landing35 .td35-phone-break {display:none}
+.td-landing35 .td-cover p, .td-landing35 .td-line {text-wrap:pretty}
+.td-landing35 :is(.td-live,.td-record) .td-wave {margin:0 0 0 auto}
+.td-landing35 :is(.td-live,.td-record) .td-wave i {width:.23em;aspect-ratio:auto;box-shadow:none;background:currentColor;animation:td-wave .53s infinite alternate ease}
+.td35-statement .td-shot .td-cam {height:auto;aspect-ratio:2.58;background-size:202% auto;background-position:100% 78%}
+.td35-video .td-bar,.td35-statement .td-bar {background:#534283}
+.td35-split {display:grid;grid-template-columns:1.95fr 1fr;gap:.55em;align-items:stretch}
+.td35-split .td-shot .td-cam {height:100%;background-size:auto 213%;background-position:83% 100%}
+.td35-badge {
+  position:relative;display:flex;align-items:center;gap:.6em;padding:1.08em .62em .84em;
+  transform:rotate(-2deg);border:var(--pen);border-top:.62em solid var(--nav);border-radius:.52em;
+  background:repeating-linear-gradient(120deg,#dceaff 0 2px,#eef5ff 2px 5px);box-shadow:.1em .16em 0 #14294f55;
+}
+.td35-badge .td-officer {width:39%;aspect-ratio:.78;background-size:auto 213%;background-position:13% 0}
+.td35-badge b {display:block;font-size:1.3em}
+.td35-badge span {font-size:.82em;white-space:nowrap}
+.td35-badge:after {content:"";position:absolute;left:20%;bottom:.34em;width:2.3em;aspect-ratio:1;border:.26em double #b93146aa;border-radius:50%;transform:rotate(-15deg)}
+.td35-writing,.td35-files,.td35-sent,.td35-checklist>div {display:flex;align-items:center;gap:.48em}
+.td35-writing {background:var(--paper);border:1px solid #97abd3;border-radius:.34em;padding:.46em .72em}
+.td35-writing[data-write=true] span {font:700 1.24em/1.32 KaiTi,STKaiti,serif;letter-spacing:.09em;animation:td35-write .83s .24s steps(7,end) both}
+@keyframes td35-write {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
+.td35-sent,.td35-files {font-size:.87em;color:#113e85;font-weight:800}
+.td35-files {margin-top:.52em}
+.td35-checklist {background:var(--paper);border-radius:.46em;border:1px solid #9ba9c3;padding:.24em .84em}
+.td35-checklist>div {padding:.42em 0}
+.td35-checklist>div+div {border-top:1px dashed #97abd3}
+.td35-checklist i {width:.86em;aspect-ratio:1;border:1.6px solid var(--nav);border-radius:.18em}
+.td-landing35 .td-art-list b {font-size:.91em}
+.td-landing35 .td-art-list small {font-size:.79em}
+.td-landing35 .td-art-list button {gap:.18em}
+@media (max-aspect-ratio:1/1) {
+  .td-landing35 .td35-badge span {font-size:.76em}
+  .td-landing35 .td-cover .td35-phone-break {display:block}
+}
+@media (max-aspect-ratio:1/1) and (min-height:530px) and (max-height:740px),
+       (min-aspect-ratio:1001/1000) and (min-width:730px) and (max-height:540px) {
+  .td-landing35 .td-goal {display:flex}
+  .td-landing35:not([data-id="q1"]) .td35-changes {top:calc(100% + 3.1em)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .td35-writing[data-write=true] span {animation:none}
+}
+
+.td-landing35 .td-delete-row button {width:auto;min-width:max-content;display:inline-flex;align-items:center;gap:.28em;padding:0 .62em;font-size:.9em}
+.td-landing35 .td35-account {display:flex;align-items:center;justify-content:center;gap:.42em;background:var(--mint);color:var(--nav);font-weight:850;border:var(--pen);border-radius:.48em;padding:.53em .72em}
+.td-landing35 .td35-account:hover {background:#e1ff88}
+.td-landing35 .td-view-compare {width:min(100%,20.5em)}
+.td-landing35 .td-alarm button span {color:var(--mint)}

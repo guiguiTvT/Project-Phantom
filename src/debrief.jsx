@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useState, useRef } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, ChevronLeft, ChevronRight,
+import React, { useState, useRef } from 'react';
+import { ArrowRight, ArrowUpRight, BookOpen, BookOpenCheck, CheckCircle2, ChevronRight,
   CircleAlert, ClipboardList, History, House, Medal, MoreHorizontal, RotateCcw, ShieldCheck,
   Star, Trophy, UserRound, X } from 'lucide-react';
 import { api, toRoute } from './ui.jsx';
@@ -14,60 +14,93 @@ const destinations={
   '#/library':'返回图鉴','#/map':'闯关地图','#/profile':'返回档案',
   '#/templates':'返回玩法','#/latest':'返回预警',
 };
-const tabs=[['story','案件复盘',ClipboardList],['mine','我的选择',History],['help','防骗提醒',ShieldCheck]];
+const tabs=[['report','战报',Trophy],['story','案件复盘',ClipboardList],['help','防骗提醒',ShieldCheck],['mine','我的选择',History]];
 
-function Pages({index,total,change}){
-  return <div className="rv-pager">
-    <button aria-label="上一条" disabled={!index} onClick={()=>change(index-1)}><ChevronLeft/></button>
-    <strong>{index+1} / {total}</strong>
-    <button aria-label="下一条" disabled={index+1===total} onClick={()=>change(index+1)}><ChevronRight/></button>
-  </div>;
-}
-
-// Keep the stage fixed. Very small screens and longer workshop scripts can
-// page through the same material without cropping a sentence or scrolling.
-function Timeline({rows}){
-  const outer=useRef(null),list=useRef(null);
-  const [compact,setCompact]=useState(false);
-  const [page,setPage]=useState(0);
-  useLayoutEffect(()=>{
-    const measure=()=>setCompact(list.current.scrollHeight>outer.current.clientHeight+2);
-    const size=new ResizeObserver(measure);
-    size.observe(outer.current);
-    size.observe(list.current);
-    measure();
-    return ()=>size.disconnect();
-  },[rows]);
-  const entry=([title,body],i)=><div key={i} className="rv-row">
-    <b>{String(i+1).padStart(2,'0')}</b>
-    <div><h3>{title}</h3><p>{body}</p></div>
-  </div>;
-  return <div className="rv-timeline" ref={outer}>
-    <div className="rv-list" ref={list} aria-hidden={compact} data-collapse={compact}>{rows.map(entry)}</div>
-    {compact&&<div className="rv-page">
-      <div aria-live="polite">{entry(rows[page],page)}</div>
-      <Pages index={page} total={rows.length} change={setPage}/>
-    </div>}
-  </div>;
-}
-
-function Decisions({review,retry}){
-  const [index,change]=useState(review.focus);
-  const row=review.decisions[index];
-  if(!row)return <p>这一局没有需要回看的选择。</p>;
-  return <div className="rv-choices">
-    <div className="rv-between">
-      <b className={row.risk?'rv-risk':''}>{row.risk?<CircleAlert/>:<History/>}{row.time}　{row.risk?'这里要当心':'当时的选择'}</b>
-      <Pages index={index} total={review.decisions.length} change={change}/>
-    </div>
-    <div key={index} className="rv-choice" aria-live="polite">
-      <p>{row.question}</p>
-      <strong>你选了「{row.label}」</strong>
+function ReportGroup({rows,risk=false}){
+  if(!rows.length)return null;
+  return <div className={'rv-result-group'+(risk?' rv-caution':'')}>
+    <h3>{risk?<CircleAlert/>:<CheckCircle2/>}{risk?'这几步有风险':'你做到了'}</h3>
+    {rows.map((row,i)=><div key={i} className="rv-result-line">
+      <strong>{row.act||'你选了「'+row.label+'」'}</strong>
       <p>{row.note}</p>
-      {row.tip&&<p className="rv-hint">{row.tip}</p>}
-    </div>
-    <button className="rv-retry" onClick={()=>retry(row.retry)}><RotateCcw/>回到这里重选</button>
+      {risk&&row.tip&&<p className="rv-fix">{row.tip}</p>}
+    </div>)}
   </div>;
+}
+
+function Steps({rows}){
+  return <div className="rv-list">{rows.map(([method,detail,reason],i)=>
+    <div key={i} className="rv-row">
+      <b>{String(i+1).padStart(2,'0')}</b>
+      <div><h3>{method}</h3><p>{detail}</p>{reason&&<p className="rv-reason">{reason}</p>}</div>
+    </div>)}</div>;
+}
+
+function ReportBody({review,retry}){
+  return <>
+    <section data-section="report">
+      <h2><Trophy/>{review.headline}</h2>
+      {!review.highlights.length&&<p className="rv-outcome">{review.quote}</p>}
+      <ReportGroup rows={review.highlights}/>
+      <ReportGroup rows={review.risks} risk/>
+    </section>
+    <section data-section="story">
+      <h2><ClipboardList/>案件复盘</h2>
+      <Steps rows={review.methods}/>
+    </section>
+    <section data-section="help">
+      <h2><ShieldCheck/>防骗提醒</h2>
+      <Steps rows={review.protection}/>
+    </section>
+    <section data-section="mine">
+      <h2><History/>我的选择</h2>
+      {!review.decisions.length&&<p>这局没有需要回看的选择。</p>}
+      {review.decisions.map((row,i)=><div className="rv-choice" key={i}>
+        <b className={row.risk?'rv-risk':''}>{row.time}　{row.risk?'风险选择':'当时的选择'}</b>
+        <p>{row.question}</p>
+        <strong>你选了「{row.label}」</strong>
+        <p>{row.note}</p>
+        {row.tip&&<p className="rv-hint">{row.tip}</p>}
+        <button className="rv-retry" onClick={()=>retry(row.retry)}><RotateCcw/>回到这里重选</button>
+      </div>)}
+    </section>
+  </>;
+}
+
+// One reading surface; the tabs are shortcuts, including when the extras are open.
+function ReadingPane({review,retry,more,close,children,source}){
+  const body=useRef(null);
+  const [active,setActive]=useState('report');
+  function position(node){
+    return node.getBoundingClientRect().top-body.current.getBoundingClientRect().top;
+  }
+  function track(){
+    const el=body.current;
+    const current=Array.from(el.children).filter(node=>position(node)<=el.clientHeight*.2).at(-1);
+    setActive(el.scrollTop+el.clientHeight>=el.scrollHeight-2?'mine':current?.dataset.section||'report');
+  }
+  function go(name){
+    const el=body.current;
+    if(el.hidden) {
+      close();
+      requestAnimationFrame(()=>go(name));
+      return;
+    }
+    const node=el.querySelector('[data-section="'+name+'"]');
+    el.scrollTop+=position(node)-parseFloat(getComputedStyle(el).paddingTop);
+    track();
+    el.focus({preventScroll:true});
+  }
+  return <>
+    <nav className="rv-nav" aria-label="复盘内容">
+      {tabs.map(([name,text,Icon])=><button key={name} aria-pressed={!more&&name===active} onClick={()=>go(name)}><Icon/>{text}</button>)}
+      {source}
+    </nav>
+    <div className="rv-read" hidden={more} ref={body} onScroll={track} tabIndex={0} role="region" aria-label="战报、案件复盘与防骗提醒">
+      <ReportBody review={review} retry={retry}/>
+    </div>
+    {more&&<div className="rv-content">{children}</div>}
+  </>;
 }
 
 function More({notify,game,rate,rating}){
@@ -88,7 +121,7 @@ function More({notify,game,rate,rating}){
 
 export function Debrief(props){
   const {game,report,issues,guideHref,retry,restart,notify,backHref}=props;
-  const [tab,setTab]=useState('story');
+  const [more,setMore]=useState(false);
   const [rating,rate]=useState(0);
   const review=debrief(props);
   const {key,title,quote,label,id,correction}=review;
@@ -96,9 +129,7 @@ export function Debrief(props){
   const fromMap=backHref==='#/map'&&!!game.episode&&id!=='wh-flow'&&key!=='lost';
   const nextHref=fromMap&&next&&next!==game.case.id?toRoute('play',{case:next,from:'map'}):null;
   const medal=report.promotion?'晋级'+report.promotion:report.medals.at(-1);
-  const tip=key==='lost'?review.actions[2]:review.actions[0];
   const landing=id==='police';
-  const help=review.actions.map((text,i)=>[['先停一下','再查一件事','已经照做了怎么办'][i],text]);
   const backText=destinations[backHref]||(backHref.startsWith('#/create')?'返回编辑':'返回工坊');
   return <section className="rv-wrap" data-outcome={key} aria-label="本局复盘">
     <aside className="rv-left">
@@ -110,7 +141,7 @@ export function Debrief(props){
         </div>
         <div className="rv-photo-copy">
           <div className="rv-between"><b className="rv-stamp"><Trophy/>{label}</b><Stars value={report.stars}/></div>
-          <h2>{title}</h2>
+          <h2>{report.landingRecap?.title.split(' · ')[1]||title}</h2>
           <p>{quote}</p>
           {medal&&<strong className="rv-medal"><Medal/>{medal}</strong>}
         </div>
@@ -118,24 +149,15 @@ export function Debrief(props){
       <div className="rv-tools">
         <a className="rv-guide" href={guideHref} target="_blank" rel="noopener" title="打开讲解卡，可下载 PDF"><BookOpenCheck/>讲解卡<ArrowUpRight/></a>
         <PosterButton game={game} report={{stars:report.stars,mistakes:issues,review}} notify={notify}/>
-        <button aria-label={tab==='more'?'收起更多选项':'更多选项'} aria-pressed={tab==='more'} title="档案、出处与评价"
-          onClick={()=>setTab(tab==='more'?'story':'more')}>{tab==='more'?<X/>:<MoreHorizontal/>}</button>
+        <button aria-label={more?'收起更多选项':'更多选项'} aria-pressed={more} title="档案、出处与评价"
+          onClick={()=>setMore(!more)}>{more?<X/>:<MoreHorizontal/>}</button>
       </div>
     </aside>
     <div className="rv-paper">
-      <nav className="rv-nav" aria-label="复盘内容">
-        {tabs.map(([name,text,Icon])=><button key={name} aria-pressed={name===tab} onClick={()=>setTab(name)}><Icon/>{text}</button>)}
-        {id?<Original id={id}/>:game.source?.url&&<a href={game.source.url} target="_blank" rel="noreferrer">来源<ArrowUpRight/></a>}
-      </nav>
-      <div className="rv-content">
-        {tab==='story'&&<>
-          <Timeline rows={review.moments}/>
-          <div className="rv-takeaway"><ShieldCheck/><span>{tip}</span></div>
-        </>}
-        {tab==='mine'&&<Decisions review={review} retry={retry}/>}
-        {tab==='help'&&<Timeline rows={help}/>}
-        {tab==='more'&&<More {...{game,notify,rating,rate}}/>}
-      </div>
+      <ReadingPane review={review} retry={retry} more={more} close={()=>setMore(false)}
+        source={id?<Original id={id}/>:game.source?.url&&<a href={game.source.url} target="_blank" rel="noreferrer">来源<ArrowUpRight/></a>}>
+        <More {...{game,notify,rating,rate}}/>
+      </ReadingPane>
       <footer className="rv-actions">
         <a href={backHref}><House/>{backText}</a>
         {correction&&<button onClick={()=>retry(correction)}><History/>回到关键选择</button>}

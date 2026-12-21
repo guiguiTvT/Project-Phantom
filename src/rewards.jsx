@@ -40,7 +40,7 @@ function loadImage(src) {
   });
 }
 
-// The in-page report is paginated. The exported poster includes every missed action.
+// Use the same case notes and decisions as the scrollable end screen.
 async function makePoster(game, qr, report) {
   const canvas = document.createElement('canvas');
   canvas.width = 900;
@@ -75,9 +75,21 @@ async function makePoster(game, qr, report) {
   if (report) {
     add([game.book?.title||game.episode?.title,card.name,'★'.repeat(report.stars)].filter(Boolean).join('  ·  '),32,true);
     if(report.review){
-      add(report.review.label+'　'+report.review.quote,29,true);
-      for(const [label,text] of report.review.moments){
+      const {headline,highlights,risks,methods}=report.review;
+      add(headline,32,true,blue);
+      if(!highlights.length)add(report.review.quote,28);
+      for(const [rows,heading,color] of [[highlights,'你做到了',blue],[risks,'这几步有风险','#a13420']]){
+        if(rows.length)add(heading,30,true,color);
+        for(const row of rows){
+          add(row.act||'你选了「'+row.label+'」',29,true);
+          add(row.note,27);
+          if(row.risk&&row.tip)add(row.tip,26,true,blue);
+        }
+      }
+      add('案件复盘',33,true);
+      for(const [label,text,motive] of methods){
         add(label,30,true,blue);add(text,28);
+        if(motive)add(motive,27);
       }
       if(report.review.decisions.length)add('我的选择',32,true);
       report.review.decisions.forEach(row=>{
@@ -103,7 +115,11 @@ async function makePoster(game, qr, report) {
   } else add(game.rounds[0].context);
   cursor += 20;
   add('防骗提醒',33,true);
-  (report?.review?.actions||card.steps).forEach((step,index) => add((index+1) + '.  ' + step,28));
+  if(report?.review){
+    for(const [name,text] of report.review.protection){
+      add(name,29,true,blue);add(text,28);
+    }
+  }else card.steps.forEach((step,index)=>add((index+1)+'.  '+step,28));
   cursor += 25;
   add('来源  ' + game.source.label,22,false,'#535e71',qr ? 530 : 764);
   if (qr) add('扫码体验这局游戏',30,true,blue,470);

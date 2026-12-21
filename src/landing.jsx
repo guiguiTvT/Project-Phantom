@@ -1,7 +1,7 @@
 import React, { useEffect, useReducer, useRef, useState } from 'react';
 import {
   ArrowRight, AudioLines, ChevronsRight, CircleDot, Compass,
-  MoveRight, Plane, Play, Zap,
+  Plane, Play, Zap,
 } from 'lucide-react';
 import { HUD } from './cinematic.jsx';
 import { Debrief } from './debrief.jsx';
@@ -16,7 +16,7 @@ function Splash({start}){
     <div className="td-slug"><Plane fill="currentColor"/> 反诈游戏工坊　/　第 35 关</div>
     <h1>落地<span>之后</span></h1>
     <div className="td-hook">我在英国交换的第一晚。</div>
-    <p>改了一整个暑假的作品集，我终于到了伦敦。<br/>明早九点，艺术学院的开学典礼。</p>
+    <p>改了一个暑假的作品集，<br className="td35-phone-break"/>我终于拿到了去英国交换的名额。<br/>飞机落地，我到了伦敦。</p>
     <button className="td-start" onClick={start}><Play fill="currentColor"/> 开始 <ArrowRight/></button>
     <small>人物与号码虚构　·　通话、视频与转账均为模拟</small>
   </section>;
@@ -51,10 +51,9 @@ function Speaker({f}){
   </div>;
 }
 
-export function Dialogue({f,next,progress,setProgress,animate,journal}){
+export function Dialogue({f,next,propOwnsAction=false,journal}){
   const {choice,options,gesture}=f;
   const task=({dial:'输入尾号四位，按下拨号键',portfolio:'点选一幅代表作，写进职业规划表。',city:'点选一行，填完最后一栏。'})[gesture];
-  const interactive=gesture&&!task;
   const line=<><span className="td-line" aria-live="polite">{f.line}</span>
     {f.aside&&<span className="td-aside">{f.aside}</span>}</>;
   return <section className={'td-caption'+(choice?' td-choosing':'')}>
@@ -64,14 +63,8 @@ export function Dialogue({f,next,progress,setProgress,animate,journal}){
         const key=i?'B':'A';
         return <button key={key} onClick={()=>next(key)}><b>{key}</b><span>{label}</span></button>;
       })}</div>
-    </>:task?<div className="td-copy">{line}<em>{task}</em></div>
-    :interactive?<><div className="td-copy">{line}</div>
-      <div className="td-controls"><MoveRight/>
-        <input type="range" style={{'--pos':progress+'%'}} min="0" max="100" value={progress} aria-label={f.action}
-          onChange={e=>setProgress(Number(e.currentTarget.value))}/>
-        <button className="td-cue" onClick={animate}>{f.action}<ChevronsRight/></button>
-      </div>
-    </>:<button className="td-next" onClick={()=>next()} aria-label={f.action}>
+    </>:propOwnsAction||task?<div className="td-copy">{line}{task&&<em>{task}</em>}</div>
+    :<button className="td-next" onClick={()=>next()} aria-label={f.action}>
       <span className="td-copy">{line}</span>
       <span className={'td-cue'+(f.action==='继续'?'':' td-do')}>{f.action}<ChevronsRight/></span>
     </button>}
@@ -90,8 +83,9 @@ function Beat({f,next,journal,sound,stage,backHref,notify,report,restart,retry,g
   const [heard,setHeard]=useState(0);
   const onHeard=id=>setHeard(bits=>bits|(id==='phone'?1:2));
   const dialogue=heard===3?{...f,line:'我把两声“我是林妍”接在一起听了一遍，怎么听都不像同一个人。'}:f;
-  const useProp=f.view==='alarm'||f.view==='unsent';
+  const useProp=['alarm','unsent','statement'].includes(f.view);
   const physical=gesture&&!slide;
+  const propOwnsAction=!!gesture||['calendar','directory','monitor','alarm','unsent','compare'].includes(f.view);
   const time=f.time;
   const full=!!report;
   const title=f.view==='cover';
@@ -99,7 +93,7 @@ function Beat({f,next,journal,sound,stage,backHref,notify,report,restart,retry,g
   const action=()=>{
     if(full||f.choice||physical||acted)return;
     if(useProp){
-      sound.sfx(f.view==='unsent'?'tap':f.on?'key0':'key2');
+      sound.sfx(f.view==='alarm'?(f.on?'key0':'key2'):'tap');
       setActed(true);
       return;
     }
@@ -108,7 +102,7 @@ function Beat({f,next,journal,sound,stage,backHref,notify,report,restart,retry,g
   };
   useEffect(()=>{
     if(!acted)return;
-    const timer=setTimeout(()=>next(),480);
+    const timer=setTimeout(()=>next(),f.view==='statement'?1450:480);
     return ()=>clearTimeout(timer);
   },[acted]);
   useEffect(()=>{
@@ -137,7 +131,7 @@ function Beat({f,next,journal,sound,stage,backHref,notify,report,restart,retry,g
   });
   useEffect(()=>{
     if(sound.muted)return;
-    if(['signal','q2'].includes(f.id)){
+    if(['signal','q1'].includes(f.id)){
       sound.sfx('shift');
       const t=setTimeout(()=>sound.sfx('shift'),355);
       return ()=>clearTimeout(t);
@@ -150,6 +144,8 @@ function Beat({f,next,journal,sound,stage,backHref,notify,report,restart,retry,g
     }
   },[f.id,f.cue,full,sound.sfx,sound.muted]);
   const handlers=slide?{
+    role:'button',tabIndex:0,'aria-label':f.action,
+    onClick:e=>{if(e.detail===0)action();},
     onPointerDown:e=>{
       if(!e.isPrimary||e.button!==0)return;
       drag.current={x:e.clientX,start:progress};
@@ -176,7 +172,7 @@ function Beat({f,next,journal,sound,stage,backHref,notify,report,restart,retry,g
           <Prop frame={f} onHeard={onHeard} progress={progress} next={next} act={action} acted={acted} sound={sound}/>
         </div>
       </div>
-      <Dialogue f={dialogue} journal={!acted&&!moving&&progress===0?journal:null} next={useProp?action:next} progress={progress} setProgress={setProgress} animate={action}/>
+      <Dialogue f={dialogue} journal={!acted&&!moving&&progress===0?journal:null} next={useProp?action:next} propOwnsAction={propOwnsAction}/>
     </>}
   </>;
 }
@@ -231,6 +227,6 @@ export function Landing({finish,replay,...props}){
   return <div className={'td-scene td-landing35'+(report?' td-result':f.view==='cover'?' td-title':'')} data-id={report?'result':f.id}>
     <Backdrop art={f.art}/>
     <div className="td-shade"/>
-    <Beat key={f.id} f={f} next={next} retry={retry} frames={frames} answers={s.answers} {...props} journal={<Journal title="落地之后" lead="我从上海飞到伦敦交换，明早九点是艺术学院的开学典礼。" goal={goal} frames={frames} cursor={s.index} answers={s.answers}/>}/>
+    <Beat key={f.id} f={f} next={next} retry={retry} frames={frames} answers={s.answers} {...props} journal={<Journal title="落地之后" lead="我从上海飞到伦敦交换，明早九点是艺术学院的开学典礼。" goal={f.objective} frames={frames} cursor={s.index} answers={s.answers}/>}/>
   </div>;
 }
