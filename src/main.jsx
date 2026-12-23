@@ -11,6 +11,8 @@ import { Library, Templates, Works } from './pages.jsx';
 import { getProfile } from './rewards.jsx';
 import { ShareDialog, Workshop } from './workshop.jsx';
 import { api, Button, Empty, Icon, readLocal, toRoute, writeLocal } from './ui.jsx';
+import { Onboarding } from './onboarding.jsx';
+import { TOUR_KEY } from './onboarding.mjs';
 import './style.css';
 import './micro.css';
 import './stage.css';
@@ -39,30 +41,32 @@ function useRoute() {
   return route;
 }
 
-function Header({ route }) {
+function Header({ route, tourTarget }) {
   const [open, setOpen] = useState(false);
+  const touringNav = ['map', 'latest', 'create', 'library', 'works', 'profile'].includes(tourTarget);
   useEffect(() => { setOpen(false); }, [route.hash]);
   return <header className="site-header">
     <div className="container header-inner">
       <a href="#/" className="brand" aria-label="反诈游戏工坊首页">
         <span className="brand-icon"><img src="/logo.png" alt="" /></span><strong>{SITE_NAME}</strong>
       </a>
-      <button className="icon-button nav-toggle" aria-label={open ? '关闭导航' : '打开导航'} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon name={open ? 'close' : 'menu'} size={26} /></button>
-      <nav className={open ? 'site-nav open' : 'site-nav'} aria-label="主导航">
+      <button className="icon-button nav-toggle" aria-label={open || touringNav ? '关闭导航' : '打开导航'} aria-expanded={open || touringNav} onClick={() => setOpen(!open)}>
+        <Icon name={open || touringNav ? 'close' : 'menu'} size={26} /></button>
+      <nav className={open || touringNav ? 'site-nav open' : 'site-nav'} aria-label="主导航">
         {nav.map(([id, label]) => <a key={id} className={route.page === id ? 'active' : ''} aria-current={route.page === id ? 'page' : undefined}
-          href={`#/${id}`}>{label}</a>)}
-        <a className="mh-profile-mobile" href="#/profile">个人反诈档案</a>
+          data-tour={id || 'home'} href={`#/${id}`}>{label}</a>)}
+        <a className="mh-profile-mobile" data-tour="profile" href="#/profile">个人反诈档案</a>
       </nav>
-      <Button href="#/profile" variant="lime" icon="badge" className="header-action">反诈档案</Button>
+      <Button href="#/profile" data-tour="profile" variant="lime" icon="badge" className="header-action">反诈档案</Button>
     </div>
   </header>;
 }
 
-function Footer() {
+function Footer({ onTour }) {
   return <footer className="site-footer"><div className="container footer-inner">
     <a className="brand" href="#/"><span className="brand-icon"><img src="/logo.png" alt="" /></span><strong>{SITE_NAME}</strong></a>
-    <div className="footer-links"><a href="#/templates">情景玩法</a><a href="#/guide">讲解卡示例</a><a href="#/admin">内容审核与数据</a><a href="#/library">公开来源</a></div>
+    <div className="footer-links"><a data-tour="templates" href="#/templates">情景玩法</a><a data-tour="guide" href="#/guide">讲解卡示例</a><a data-tour="admin" href="#/admin">内容审核与数据</a><a href="#/library">公开来源</a>
+      <button type="button" className="tour-reopen" onClick={onTour}><Icon name="help" size={15}/>新手指引</button></div>
   </div></footer>;
 }
 
@@ -146,6 +150,9 @@ function GuideRoute({ route, draft, notify }) {
 
 function App() {
   const route = useRoute();
+  const [tourOpen, setTourOpen] = useState(() => !readLocal(TOUR_KEY, null));
+  const [tourTarget, setTourTarget] = useState('');
+  const closeTour = useCallback(() => { setTourOpen(false); setTourTarget(''); }, []);
   const [drafts, setDrafts] = useState(() => readLocal('fraud.drafts', []));
   const [share, setShare] = useState(null);
   const [toast, setToast] = useState('');
@@ -196,9 +203,10 @@ function App() {
   const playing = route.page === 'play' || route.page === 'preview';
   return <>
     <a className="skip-link" href="#content" onClick={event => { event.preventDefault(); document.querySelector('main')?.focus(); }}>跳到主要内容</a>
-    {!playing && <Header route={route} />}
+    {!playing && <Header route={route} tourTarget={tourOpen ? tourTarget : ''} />}
     <main id="content" tabIndex="-1">{page}</main>
-    {!playing && <Footer />}
+    {!playing && <Footer onTour={() => setTourOpen(true)} />}
+    {!playing && tourOpen && <Onboarding close={closeTour} onStep={setTourTarget} />}
     {share && <ShareDialog draft={share} close={() => setShare(null)} onPublished={published} notify={notify} />}
     {!!toast && <div className="toast" key={toastSequence} role="status"><Icon name="badge" size={20} />{toast}</div>}
   </>;
