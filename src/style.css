@@ -117,7 +117,7 @@ input::placeholder, textarea::placeholder { color: #777e8b; }
 .home-hero-copy { position: relative; z-index: 2; padding-block: 34px; }
 .home-hero-kicker { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; color: #e9efff; font-size: 13px; font-weight: 850; letter-spacing: .07em; }
 .home-hero-kicker svg { color: var(--lime); }.home-hero-kicker span { margin-left: 6px; padding-left: 13px; border-left: 1px solid #8aa5ee; color: #aac1ff; font-size: 10px; letter-spacing: .15em; }
-.home-hero h1 { max-width: 620px; font-size: clamp(60px,6.3vw,92px); font-weight: 1000; line-height: 1.02; letter-spacing: -.085em; }
+.home-hero h1 { max-width: 620px; font-size: clamp(60px,6.3vw,92px); font-weight: 1000; line-height: 1.02; letter-spacing: normal; }
 .home-hero h1 em { position: relative; color: var(--lime); font-style: normal; white-space: nowrap; }
 .home-hero h1 em::after { content: ""; position: absolute; left: 0; right: -3px; bottom: -3px; height: 5px; background: var(--lime); transform: rotate(-1deg); }
 .home-hero-copy > p { width: max-content; max-width: none; white-space: nowrap; margin: 26px 0 27px; color: #edf2ff; font-size: clamp(14px,1.08vw,16px); line-height: 1.7; }
