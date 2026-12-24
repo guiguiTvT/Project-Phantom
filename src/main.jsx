@@ -24,6 +24,7 @@ import './ambience.css';
 import './chapters.css';
 import './wall.css';
 import './catalog.css';
+import './workshop.css';
 
 const GamePlayer=React.lazy(()=>import('./player.jsx').then(m=>({default:m.GamePlayer})));
 
@@ -162,6 +163,9 @@ function App() {
   const [tourTarget, setTourTarget] = useState('');
   const closeTour = useCallback(() => { setTourOpen(false); setTourTarget(''); }, []);
   const [drafts, setDrafts] = useState(() => readLocal('fraud.drafts', []));
+  // Restore the latest editor on exit from play without saving raw input
+  // (potentially a private report) to localStorage or the published game.
+  const workshopSession = React.useRef(null);
   const [share, setShare] = useState(null);
   const [toast, setToast] = useState('');
   const [toastSequence, setToastSequence] = useState(0);
@@ -195,7 +199,7 @@ function App() {
     setDrafts(items => items.map(item => item.id === id ? { ...item, status: result.status, shareId: result.id } : item));
   }, []);
   let page;
-  if (route.page === 'create') page = <Workshop key={route.hash} route={route.query} draft={activeDraft} saveDraft={saveDraft} onShare={setShare} notify={notify} />;
+  if (route.page === 'create') page = <Workshop key={route.hash} route={route.query} draft={activeDraft} session={workshopSession} saveDraft={saveDraft} onShare={setShare} notify={notify} />;
   else if (route.page === 'map') page = <ChallengeMap />;
   else if (route.page === 'latest') page = <Latest />;
   else if (route.page === 'profile') page = <Profile notify={notify} />;

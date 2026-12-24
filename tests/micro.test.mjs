@@ -8,7 +8,7 @@ import { openScene, cleanConfig } from '../src/engine.mjs';
 import { ORDER, TIERS, FORMATS, newProfile, reward, unlockedTier, defaultFormat } from '../src/micro.mjs';
 import { openStore } from '../server/api.mjs';
 import { createAlerts, channels, parseArticle, parseList } from '../server/alerts.mjs';
-import { writingExample } from '../server/screenwriter.mjs';
+import { writingExample } from './draft-fixture.mjs';
 import { createDirector } from '../server/director.mjs';
 import { createArt } from '../server/illustrate.mjs';
 import { seedAlerts,seedScenes } from '../src/seeds.mjs';
@@ -93,7 +93,7 @@ test('原步骤重试保留最佳星级，纠正后消除对应错项，集齐�
 
 test('一句话编排验证模型输出，编辑后重审，失联和不安全内容回退案卡',async()=>{
   const store=scratch();
-  const engine=createStudio(store,store.directory,{request:structured(),env:{}});
+  const engine=createStudio(store,store.directory,{request:structured(),webRequest:null,env:{}});
   const input={text:'为社区老人设计保健品骗局找茬游戏'};
   const result=await engine.generate(input);
   assert.equal(result.origin,'ollama');
@@ -105,7 +105,7 @@ test('一句话编排验证模型输出，编辑后重审，失联和不安全�
   assert.throws(()=>cleanConfig({...result.config,story:{...story,line:'www.xyz.cn'}}),/移除/);
   assert.equal(JSON.stringify(result.config).includes('为社区老人设计'),false);
   for(const request of [structured({line:'https://example.invalid'}),structured({templateId:'quiz'}),async()=>{throw Error('offline');}]) {
-    const fallback=await createDirector(store,null,{request,env:{}}).generate(input);
+    const fallback=await createDirector(store,null,{request,webRequest:null,env:{}}).generate(input);
     assert.equal(fallback.origin,'library');
     assert.equal(fallback.config.caseId,'health');
     assert.equal(fallback.config.audience,'老年人');

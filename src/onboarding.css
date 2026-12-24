@@ -6,34 +6,91 @@
 .tour-dialog::backdrop { background: transparent; }
 .tour-shade { position: absolute; inset: 0; pointer-events: none; }
 .tour-bubble {
-  position: absolute; width: min(430px, calc(100% - 32px));
-  max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain;
-  padding: 23px; background: var(--white); border: 2px solid var(--ink);
-  border-radius: 18px; box-shadow: 6px 7px 0 #101b3540; outline: none;
+  position: absolute; font-size: clamp(20px, 1.34vw, 30px);
+  width: min(29em, calc(100% - 32px)); max-height: calc(100dvh - 32px);
+  overflow-y: auto; overscroll-behavior: contain; outline: none;
+  padding: .95em 1.4em 1.23em; color: var(--ink); background: var(--white);
+  border: 2px solid var(--ink); border-radius: 1em;
+  box-shadow: 4px 5px 0 var(--ink), 0 14px 40px #060d2529;
 }
 .tour-arrow {
-  position: absolute; width: 16px; height: 16px; border: 2px solid var(--ink);
-  background: var(--lime); transform: translate(-50%, -50%) rotate(45deg);
+  position: absolute; z-index: 1; width: 32px; height: 16px;
+  background: var(--ink); clip-path: polygon(0 100%, 50% 0, 100% 100%);
+  transform: translate(-50%, calc(-100% + 2px));
 }
-.tour-top, .tour-top>span, .tour-skip, .tour-actions { display: flex; align-items: center; }
-.tour-top { justify-content: space-between; gap: 8px; font-size: 12px; }
-.tour-top>span { gap: 5px; color: var(--blue); font-weight: 800; }
-.tour-skip { gap: 3px; min-height: 32px; border: 0; background: transparent; color: var(--muted); padding: 4px; }
-.tour-skip:hover { color: var(--blue); }
-.tour-progress { height: 4px; border-radius: 4px; background: #e5e9ef; margin: 9px 0 21px; overflow: hidden; }
-.tour-progress i { display: block; height: 100%; background: var(--blue); transition: width .2s; }
-.tour-emblem { display: inline-flex; padding: 11px; background: var(--lime); border: 1.5px solid var(--ink); border-radius: 13px; margin-bottom: 14px; }
-.tour-copy h2 { font-size: 23px; line-height: 1.4; margin-bottom: 12px; }
-.tour-copy p { font-size: 15px; line-height: 1.85; }
-.tour-copy .tour-tip { font-size: 13px; margin-top: 15px; padding: 12px 14px; background: #eef3ff; border-radius: 10px; color: #354b75; }
-.tour-actions { justify-content: space-between; gap: 12px; margin-top: 22px; }
-.tour-footnote { margin-top: 15px; text-align: center; color: var(--muted); font-size: 11px; }
+.tour-arrow::after {
+  content: ''; position: absolute; inset: 3px 3px 0; background: var(--white); clip-path: inherit;
+}
+.tour-arrow[data-side=above] { transform: translate(-50%, -2px) rotate(180deg); }
+.tour-top, .tour-skip, .tour-actions, .tour-progress { display: flex; align-items: center; }
+.tour-top { gap: 1em; min-height: 2.5em; font-size: .72em; font-weight: 650; }
+.tour-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tour-count b { margin-left: .4em; font-size: 1.24em; font-weight: 900; }
+.tour-progress { gap: 3px; transform: skewX(-20deg); }
+.tour-progress i { width: .42em; height: .8em; background: #dcdcd2; }
+.tour-progress .filled { background: var(--ink); }
+.tour-skip {
+  margin: 0 -.35em 0 auto; gap: .35em; padding: .45em; min-height: 36px;
+  color: inherit; border: 0; font-weight: 600; background: none;
+}
+.tour-skip:hover { text-decoration: underline; text-underline-offset: .23em; }
+.tour-copy {
+  display: grid; grid-template-columns: minmax(0,1fr) 6.7em;
+  column-gap: 1.2em; row-gap: .65em; align-content: center;
+  margin: 1em 0 1.1em;
+}
+.tour-copy h2 { font-size: 1.54em; line-height: 1.28; font-weight: 900; align-self: end; }
+.tour-copy h2 span { position: relative; isolation: isolate; }
+.tour-copy h2 span::before {
+  content: ''; position: absolute; inset: auto -.22em .02em -.12em; height: .38em;
+  z-index: -1; background: var(--lime);
+  clip-path: polygon(3% 26%, 100% 0, 95% 92%, 0 100%);
+}
+.tour-copy p { line-height: 1.66; text-wrap: balance; font-weight: 500; }
+.tour-copy strong { font-weight: 850; white-space: nowrap; }
+.tour-art {
+  position: relative; grid-area: 1 / 2 / 3 / 3; align-self: center; isolation: isolate;
+  transform: rotate(3deg); aspect-ratio: 1 / 1.05;
+}
+.tour-art::before {
+  content: ''; position: absolute; inset: 14% -7% -7% 5%; z-index: -1;
+  background: radial-gradient(circle, var(--ink) 1px, transparent 1.4px) 0 0 / 5px 5px;
+}
+.tour-art img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  border: 2px solid var(--ink); border-radius: .32em; background: var(--lime);
+}
+.tour-actions { justify-content: space-between; gap: 12px; }
+.tour-actions .button { min-height: 2.8em; border-radius: .62em; font-size: .84em; }
+.tour-actions .button svg { width: 1.1em; height: 1.1em; }
+.tour-actions .button-plain { color: var(--ink); padding-inline: 0; }
+.tour-actions .button-plain:hover { background: none; text-decoration: underline; text-underline-offset: .23em; }
+.tour-actions .button-lime {
+  margin-left: auto; padding-inline: 1.35em; border: 2px solid var(--ink);
+  box-shadow: 2px 3px 0 var(--ink);
+}
+.tour-actions .button-lime:active { transform: translate(2px, 3px); box-shadow: none; }
 .footer-links .tour-reopen { border: 0; background: transparent; padding: 0; color: inherit; font: inherit; display: inline-flex; align-items: center; gap: 4px; }
 .footer-links .tour-reopen:hover { color: var(--blue); text-decoration: underline; }
-@media (max-width: 480px) {
-  .tour-bubble { padding: 18px; }
-  .tour-copy h2 { font-size: 20px; }
-  .tour-copy p { font-size: 14px; }
-  .tour-emblem { margin-bottom: 10px; }
+@media (max-width: 570px) {
+  .tour-bubble { font-size: 18px; padding: .65em 1.1em 1.1em; }
+  .tour-top { gap: .8em; }
+  .tour-progress { gap: 2px; }
+  .tour-copy { grid-template-columns: minmax(0,1fr) 3.8em; gap: .75em; margin: .6em 0 .95em; }
+  .tour-copy h2 { font-size: 1.42em; align-self: center; }
+  .tour-art { grid-row: 1; aspect-ratio: 1.15; }
+  .tour-copy p { grid-column: 1/-1; }
 }
-@media (prefers-reduced-motion: reduce) { .tour-progress i { transition: none; } }
+@media (max-width: 370px) {
+  .tour-bubble { padding-inline: .85em; }
+  .tour-progress { display: none; }
+  .tour-copy h2 { font-size: 1.28em; }
+  .tour-copy { grid-template-columns: minmax(0,1fr) 3em; }
+}
+@media (max-height: 500px) {
+  .tour-bubble { padding-block: .4em .85em; font-size: 17px; }
+  .tour-copy { grid-template-columns: minmax(0,1fr); margin: .35em 0 .65em; row-gap: .4em; }
+  .tour-copy h2 { font-size: 1.33em; }
+  .tour-copy p { line-height: 1.5; }
+  .tour-art { display: none; }
+}

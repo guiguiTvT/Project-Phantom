@@ -130,7 +130,7 @@ export function Debrief(props){
   const nextHref=fromMap&&next&&next!==game.case.id?toRoute('play',{case:next,from:'map'}):null;
   const medal=report.promotion?'晋级'+report.promotion:report.medals.at(-1);
   const landing=id==='police';
-  const backText=destinations[backHref]||(backHref.startsWith('#/create')?'返回编辑':'返回工坊');
+  const backText=destinations[backHref]||'返回工坊';
   return <section className="rv-wrap" data-outcome={key} aria-label="本局复盘">
     <aside className="rv-left">
       <div className="rv-photo">

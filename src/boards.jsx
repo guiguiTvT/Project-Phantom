@@ -17,7 +17,27 @@ function Device({ clock, title, children, back, kind = '' }) {
   </div>;
 }
 
-export function PhoneBoard({ clock, game, pass, fail, variety }) {
+function MessageHistory({clock,scene,pass}){
+  const [viewed,setViewed]=useState([]);
+  const [opened,setOpened]=useState(null);
+  return <Device clock={clock} title={scene.sender}>
+    <div className="ms-conversation workshop-thread">
+      {scene.clues.map((c,i)=><button className="ms-attachment" key={i} aria-expanded={opened===i}
+        onClick={()=>{setOpened(opened===i?null:i);if(!viewed.includes(i))setViewed([...viewed,i]);}}>
+        <MessageSquare/><span><b>{c.title}</b><small>{c.line}</small>
+        {opened===i && <strong>{c.detail}</strong>}</span><ChevronRight/></button>)}
+    </div>
+    <div className="ms-dock"><button disabled={viewed.length!==scene.clues.length} onClick={pass}>
+      {viewed.length===scene.clues.length?'回到对话':'已查看 '+viewed.length+' / '+scene.clues.length}</button></div>
+  </Device>;
+}
+
+export function PhoneBoard(props) {
+  return props.game.scene.clues ? <MessageHistory clock={props.clock} scene={props.game.scene} pass={props.pass}/> :
+    <PhoneSession {...props}/>;
+}
+
+function PhoneSession({ clock, game, pass, fail, variety }) {
   const { scene, case:card } = game;
   const call = /来电|语音|视频/.test(card.channel);
   const [hung,setHung]=useState(false);
@@ -106,6 +126,7 @@ export function CompareBoard({ clock, game, variety, pass, fail }) {
   const {scene,case:card} = game;
   const [fields]=useState(()=>{
     const r=generator(variety+card.id);
+    if(scene.fields)return shuffle(scene.fields,r);
     const id=170+r(700);
     return shuffle([
       ['事项',scene.object,scene.object],['来源',scene.channel,scene.sender],
@@ -116,15 +137,15 @@ export function CompareBoard({ clock, game, variety, pass, fail }) {
   function pick(i){setMarked(list=>list.includes(i)?list.filter(n=>n!==i):[...list,i]);}
   function submit(){
     if(fields.every(([,a,b],i)=>marked.includes(i)===(a!==b)))pass();
-    else fail({action:'比对的字段有遗漏或误标。',consequence:'记录未能对应，审核退回。',fix:'逐项核对来源、条件和编号。'});
+    else fail({action:'比对的字段有遗漏或误标。',consequence:'记录未能对应，审核退回。',fix:scene.fields?'有漏选或误选。再对照两边的内容，只标出有变化的行。':'逐项核对来源、条件和编号。'});
   }
   return <div className="ms-compare">
     {[false,true].map(copy => <div className={'ms-document ' + (copy?'suspect':'')} key={String(copy)}>
-      <div className="ms-document-label">{copy ? <MessageSquare/> : <ShieldCheck/>}{copy ? '收到的来件' : '原渠道记录'}</div>
+      <div className="ms-document-label">{copy ? <MessageSquare/> : <ShieldCheck/>}{scene.headings?.[Number(copy)] || (copy ? '收到的来件' : '原渠道记录')}</div>
       <CaseArt card={card}/>
       <div className="ms-document-lines">{fields.map(([key,truth,incoming],i) => {
         const content = <><small>{key}</small><b>{copy ? incoming : truth}</b></>;
-        return copy ? <button key={key} className={marked.includes(i)?'circled':''} onClick={() => pick(i)}>
+        return copy ? <button key={key} aria-pressed={marked.includes(i)} className={marked.includes(i)?'circled':''} onClick={() => pick(i)}>
           {content}</button> : <div key={key}>{content}</div>;
       })}</div>
     </div>)}

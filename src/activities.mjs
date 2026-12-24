@@ -35,7 +35,7 @@ export function swapTiles(order,from,to,lockPlaced=true) {
 }
 
 export function statements(scene,key) {
-  const entries=[
+  const entries=scene.statements || [
     {id:'identity', speaker:'群管理员', claim:'从哪核实「'+scene.sender+'」的身份？', record:scene.channel, tip:'核查身份要找原来的联系人或机构。'},
     {id:'event', speaker:'消息接收人', claim:'「'+scene.object+'」属实吗？', record:scene.result, tip:'具体事项要看独立查询的结果。'},
     {id:'process', speaker:'转发人', claim:'对方要求「'+scene.request+'」，正常流程呢？', record:scene.baseline, tip:'对方的要求要与正规的办理流程比较。'},

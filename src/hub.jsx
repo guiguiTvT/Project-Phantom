@@ -28,6 +28,9 @@ function useAlerts() {
   return feed;
 }
 
+// Only trim the last full stop on the home page. Detail views keep the original text.
+const homeCaption = text => text?.trimEnd().replace(/[。．.]$/, '');
+
 function AlertCards({ items }) {
   const [detail,setDetail] = useState(null);
   return <>
@@ -40,7 +43,7 @@ function AlertCards({ items }) {
         <div className="chapter-copy">
           <div className="chapter-meta"><span><Flame size={14}/>{item.source}</span><time>{item.date}</time></div>
           <h3><button onClick={() => setDetail(item)}>{item.title}</button></h3>
-          <p>{item.summary}</p>
+          <p>{homeCaption(item.summary)}</p>
           <span className="chapter-case"><Icon name="shield" size={13}/>{card.name}</span>
         </div>
         <div className="chapter-side">
@@ -71,7 +74,7 @@ function HomeCaseFeature({ card, size = 'small', choose }) {
     <div className="home-case-copy">
       <Chip color={category.color}>{category.label}</Chip>
       <h3><button onClick={() => choose(card)}>{card.name}</button></h3>
-      <p>{card.hook}</p>
+      <p>{homeCaption(card.hook)}</p>
       <a className="home-case-link" href={toRoute('create', { case: card.id })}>用这张案卡生成 <Icon name="external" size={15} /></a>
     </div>
   </article>;
@@ -89,7 +92,6 @@ export function Home({ notify }) {
         <div className="home-hero-copy">
           <div className="home-hero-kicker"><Icon name="shield" size={17}/> 反诈游戏工坊 <span>PLAY SAFE</span></div>
           <h1>识破骗局<br/><em>就差你一手</em></h1>
-          <p>走进 36 个反诈故事。接起电话，翻开账单，决定下一步。</p>
           <div className="button-row"><Button href="#/map" variant="lime" icon="play" end="arrow">{profile.history.length?'继续闯关':'开始闯关'}</Button>
             <Button href="#/create" variant="on-blue" icon="spark">一句话创作</Button></div>
         </div>
@@ -105,7 +107,7 @@ export function Home({ notify }) {
       <a href="#/profile"><Medal size={29}/><div><small>个人反诈档案</small><strong>{profile.badges.length} 枚勋章 · {profile.errors.length} 个易踩坑点</strong></div><ChevronRight/></a>
     </div></div>
     <div className="container mh-body">
-      <SectionHeading title="最新骗局" description="从公开预警中挑一件，动手拆穿它。" action={<Button href="#/latest" variant="plain" end="arrow">全部预警</Button>}/>
+      <SectionHeading title="最新骗局" description="从公开预警中挑一件，动手拆穿它" action={<Button href="#/latest" variant="plain" end="arrow">全部预警</Button>}/>
       <AlertCards items={feed.items.slice(0,3)}/>
       <section className="home-editorial-section home-cases-section" aria-labelledby="featured-title" data-reveal="">
         <div className="home-section-heading">
@@ -121,7 +123,7 @@ export function Home({ notify }) {
       </section>
       <SectionHeading title="八种情景玩法" action={<Button href="#/templates" variant="plain" end="arrow">选择玩法</Button>}/>
       <div className="mh-formats" data-reveal="">{FORMATS.map(item=><a key={item.id} href={play(item.demo,'templates',item.id)}>
-        <img src={'/art/templates/'+(item.cover||item.id)+'.webp'} alt=""/><strong>{item.name}<ArrowRight size={18}/></strong><small>{item.action}</small></a>)}</div>
+        <img src={'/art/templates/'+(item.cover||item.id)+'.webp'} alt=""/><strong>{item.name}<ArrowRight size={18}/></strong><small>{homeCaption(item.action)}</small></a>)}</div>
       <section className="mh-create" data-reveal=""><div><h2>把身边的事做成一局游戏</h2></div>
         <nav>{SCENES.map(scene=><a key={scene.id} href={toRoute('create',{scene:scene.id})}><Icon name={scene.icon}/>{scene.label}</a>)}</nav></section>
     </div>

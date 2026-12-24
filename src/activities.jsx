@@ -153,7 +153,7 @@ function Roundtable({game,variety,pass,fail}) {
   return <div className="act-board act-roundtable">
     <BoardBar title="线索圆桌" icon={Users}><span className="act-meter" role="status">已连线 {count} / 3</span></BoardBar>
     <div className="act-table">
-      <div className="act-caption"><span>群聊里的疑问</span><span>独立查到的记录</span></div>
+      <div className="act-caption"><span>{game.scene.statements?'对方的原话':'群聊里的疑问'}</span><span>{game.scene.statements?'当时看到的线索':'独立查到的记录'}</span></div>
       <div className="act-threads" {...handlers}>
         <svg className="act-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {links.map((r,l)=>r!==null && <Thread key={l} left={l} right={r}/>)}

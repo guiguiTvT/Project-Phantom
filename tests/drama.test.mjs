@@ -6,7 +6,8 @@ import { storyEdition } from '../src/story-edition.mjs';
 import { cleanConfig, openScene } from '../src/engine.mjs';
 import { newProfile, reward } from '../src/micro.mjs';
 import { createDirector, configHash } from '../server/director.mjs';
-import { WORKSHOP_SYSTEM, writingExample } from '../server/screenwriter.mjs';
+import { WORKSHOP_SYSTEM } from '../server/prompts.mjs';
+import { writingExample } from './draft-fixture.mjs';
 
 const routes=['AAA','AAB','ABA','ABB','BAA','BAB','BBA','BBB'];
 const read=(book,route)=>unfold(book,[...route]);
@@ -16,7 +17,7 @@ const directions=()=>({art:'office',time:'18:06',nodes:{
 }});
 const input={text:'我开小店想贷款，收到一笔陌生转账。联系方式 13812345678 https://demo.invalid/',
   caseId:'loan',templateId:'chat',audience:'公众',sceneId:'media',modeId:'solo',duration:5};
-const mock=(fn,calls=[])=>createDirector({},null,{env:{},request:async(url,opts)=>{
+const mock=(fn,calls=[])=>createDirector({},null,{env:{},webRequest:null,request:async(url,opts)=>{
   const body=JSON.parse(opts.body);
   calls.push(body);
   const isDraft=!!body.format.properties.script;

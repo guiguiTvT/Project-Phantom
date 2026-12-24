@@ -79,8 +79,9 @@ export function Modal({ title, children, close, width = '', label = '对话框' 
   </dialog>;
 }
 
-export async function api(path, body, token) {
+export async function api(path, body, token, signal) {
   const response = await fetch(`/api/${path}`, {
+    signal,
     method: body === undefined ? 'GET' : 'POST',
     headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}) },

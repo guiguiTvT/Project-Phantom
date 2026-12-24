@@ -1,6 +1,9 @@
 import { createDirector, configHash } from './director.mjs';
 import { createAlerts } from './alerts.mjs';
 import { createArt } from './illustrate.mjs';
+import { cleanConfig, openScene } from '../src/engine.mjs';
+import { FORMATS } from '../src/micro.mjs';
+import { planShots } from './screenwriter.mjs';
 
 export function createStudio(store,directory,options={}) {
   const env=options.env || process.env;
@@ -8,8 +11,21 @@ export function createStudio(store,directory,options={}) {
   const director=createDirector(store,art,options);
   const alerts=createAlerts(store,director,options);
   const generated=store.state.generated ??= {};
-  async function generate(input) {
-    const result=await director.generate(input);
+  async function generate(input,signal) {
+    let result;
+    if (input?.reuse) {
+      // Only presentation options may change on an existing game. Reusing a
+      // local, unverified draft must never grant it automatic publication.
+      const prior=cleanConfig(input.reuse);
+      if (!prior.story?.drama) throw new Error('请选择已生成的游戏。');
+      const preferred=FORMATS.find(f=>f.id===input.templateId)?.id;
+      const templateId=preferred || planShots(prior.caseId,prior.story.drama.script).templateId;
+      const config=cleanConfig({...prior,templateId,sceneId:input.sceneId ?? prior.sceneId,
+        duration:input.duration ?? prior.duration,modeId:input.modeId ?? prior.modeId});
+      openScene(config);
+      result={config,origin:'draft'};
+      if (!generated[configHash(prior)]) return result;
+    } else result=await director.generate(input,false,signal);
     if (result.config.story) {
       const key=configHash(result.config);
       generated[key]=Date.now();

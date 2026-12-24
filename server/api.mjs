@@ -91,7 +91,13 @@ export function createApi(store, { adminToken = '', studio = createStudio(store,
     try {
       if (req.method === 'GET' && path === '/api/status') return send(res, 200, { online: true });
       if (req.method === 'GET' && path === '/api/alerts') return send(res,200,studio.alerts.items());
-      if (req.method === 'POST' && path === '/api/generate') return send(res,200,await studio.generate(await readBody(req)));
+      if (req.method === 'POST' && path === '/api/generate') {
+        const controller=new AbortController();
+        res.once('close',()=>{ if(!res.writableEnded)controller.abort(); });
+        const result=await studio.generate(await readBody(req),controller.signal);
+        if(!res.destroyed) return send(res,200,result);
+        return;
+      }
       const art = path.match(/^\/api\/(art|images)\/([0-9a-f]{20})$/);
       if (req.method === 'GET' && art) {
         if (art[1] === 'art') return send(res,200,{status:studio.art.status(art[2])});

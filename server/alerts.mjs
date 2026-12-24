@@ -33,10 +33,10 @@ export function parseList(html, channel) {
   }
   return entries.sort(newest);
 }
-export function parseArticle(html) {
+export function parseArticle(html, limit=1550) {
   const content=html.match(/<div[^>]*class=["'][^"']*(?:TRS_UEDITOR|TRS_Editor|trs_editor_view|article-content|article_content|pages_content|view_TRS_UEDITOR)[^"']*["'][^>]*>([\s\S]*?)<\/div>/i)?.[1];
   if (!content) return '';
-  return plain(content).replace(/https?:\/\/\S+|[\w.-]+@[\w.-]+|(?:\d[\s-]*){6,}/gi,'[隐去]').slice(0,1550);
+  return plain(content).replace(/https?:\/\/\S+|[\w.-]+@[\w.-]+|(?:\d[\s-]*){6,}/gi,'[隐去]').slice(0,limit);
 }
 
 export function createAlerts(store,director,{request=fetch, sources=channels}={}) {

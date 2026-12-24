@@ -3,7 +3,7 @@
 .mh-body .mh-formats a { display:flex; flex-direction:column; }
 .mh-body .mh-formats strong { padding-bottom:0; }
 .mh-body .mh-formats small { padding:7px 16px 16px; color:var(--muted); line-height:1.5; text-wrap:balance; }
-.mh-home .home-hero-copy p { text-wrap:pretty; }
+.mh-home .home-hero-copy .button-row { margin-top:clamp(26px,3vw,76px); }
 .mh-body .home-case-small .case-photo { background-size:cover; }
 .mh-body .home-case-copy h3 button:focus-visible { outline-offset:4px; }
 .mh-body .home-case-art:focus-visible { outline-offset:-5px; }
@@ -37,7 +37,6 @@
   .mh-home .home-hero-kicker span { margin-left:.6em; padding-left:1em; font-size:.79em; }
   .mh-home .home-hero-copy h1 { max-width:none; font-size:clamp(68px,min(7.2vw,14.2svh),320px); }
   .mh-home .home-hero-copy h1 em::after { height:.054em; bottom:-.03em; }
-  .mh-home .home-hero-copy>p { width:auto; max-width:none; white-space:normal; font-size:1.04em; text-wrap:pretty; margin:1.56em 0; }
   .mh-home .button-row { gap:.82em; }
   body:has(.mh-home) .mh-home .button-row .button { min-height:3.2em; padding-inline:1.35em; font-size:1.02em; }
   .mh-home .home-hero-visual img { width:100%; height:100%; max-width:100%; object-position:70% bottom; }
@@ -90,7 +89,6 @@
 }
 @media (min-width:751px) and (max-width:1060px) {
   .mh-home .home-hero-inner { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:2vw; }
-  .mh-home .home-hero-copy p { font-size:15px; width:auto; white-space:normal; text-wrap:pretty; }
   .mh-home .home-hero-visual img { object-position:center bottom; max-width:102%; }
   .mh-home .home-hero-copy .button { padding-inline:13px; font-size:14px; }
   .header-inner { gap:10px; }

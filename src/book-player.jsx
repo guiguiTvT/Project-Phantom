@@ -15,6 +15,7 @@ import { Journal } from './journal.jsx';
 import { roles } from './story-roles.mjs';
 import './book.css';
 
+import { workshopActivity } from './workshop-activity.mjs';
 const BookBoard=lazy(()=>import('./book-board.jsx').then(m=>({default:m.BookBoard})));
 const Flight=lazy(()=>import('./flight.jsx').then(m=>({default:m.Flight})));
 const plates=['dorm','home','office','night','campus','hall','gate','market','gig','tea','car','sofa','library','desk','park','phone'];
@@ -198,9 +199,17 @@ export function BookPlayer(props){
   const [cursor,setCursor]=useState(props.replay?1:0);
   const [answers,setAnswers]=useState([]);
   const [failures,setFailures]=useState({});
+  const [activity,setActivity]=useState(null);
   const {frames,issues,records,outcome}=useMemo(()=>unfold(game.book,answers,failures),[game.book,answers,failures]);
-  const f=frames[cursor];
+  const f=activity || frames[cursor];
   function next(key){
+    // Open one optional view of existing evidence before the final decision.
+    // It never writes to the script, the answer log or the ending calculation.
+    if(activity)setActivity(null);
+    else if(game.edition==='workshop' && game.book.script && frames[cursor+1]?.choice===3){
+      setActivity({...frames[cursor],...workshopActivity(game,game.book),id:'workshop-activity'});
+      return;
+    }
     if(f.last){finish(issues);return;}
     if(f.choice){
       if(!['A','B'].includes(key))return;
@@ -233,7 +242,7 @@ export function BookPlayer(props){
     <div className="td-shade"/>
     <HUD clock={f.time} place={report?chapterNumber(game):f.place} {...{stage,backHref,sound,notify}}/>
     {report?<Debrief {...props} frames={frames} outcome={outcome} issues={issues} records={records} retry={retry}/>:
-      <Suspense key={cursor} fallback={<span className="bk-loading">准备中…</span>}>
+      <Suspense key={activity?'activity':cursor} fallback={<span className="bk-loading">准备中…</span>}>
         <Beat {...{f,next,sound,game,session}}
           journal={<Journal title={game.book.title} lead={game.book.lead} goal={game.book.goal} frames={frames} cursor={cursor} answers={[null,...answers]}/>}
           fail={issue=>setFailures(old=>({...old,[issue.step]:issue}))}/>
