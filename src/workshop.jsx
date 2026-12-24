@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
-  AUDIENCES, CASES, CASE_BY_ID, CATEGORY_BY_ID, DURATIONS, EXAMPLE_CONFIG, MODES, SCENES,
+  AUDIENCES, CASES, CASE_BY_ID, DURATIONS, EXAMPLE_CONFIG, MODES, SCENES,
   SCENE_BY_ID,
 } from './data.mjs';
 import { analyzeInput, cleanConfig, openScene } from './engine.mjs';
@@ -11,33 +11,89 @@ import { PosterButton } from './rewards.jsx';
 import { CaseArt, SceneArt } from './pages.jsx';
 import { api, Button, Chip, copyText, Icon, Modal, PageHeader, toRoute } from './ui.jsx';
 
-const shotHints={clues:'从照片里看细节',chat:'追问来信的人',evidence:'对照两处说法',transfer:'核对款项去向',
-  puzzle:'翻开残缺的材料',roles:'看看其他人怎么说',privacy:'留意隐私信息',wire:'接听关键来电'};
 const examples = [
   '给初二学生做一个游戏充值诈骗的证据拼图',
   '社区活动做一次冒充客服退款的 3 分钟演练',
   '给老人做一个保健品诈骗游戏',
   '企业员工用线索圆桌识别冒充领导转账',
 ];
-const steps = ['选题', '配置玩法', '预览与发布'];
+const steps = ['确定主题', '选择玩法', '预览与发布'];
 
-function CasePicker({ selected, choose, scene }) {
+function SceneChoices({ active, onSelect }) {
+  return <div className="scene-choices" role="group" aria-label="按场景选案卡">
+    {SCENES.map(item => <button key={item.id} aria-pressed={active === item.id}
+      onClick={() => onSelect(item)}><Icon name={item.icon} size={18}/>{item.label}</button>)}
+  </div>;
+}
+
+function StudioPoster({ card, format, label }) {
+  const subject = format || card;
+  return <section className="studio-poster" aria-live="polite" aria-atomic="true">
+    <div className="poster-sheet" key={label + subject.id}>
+      <div className="poster-art">
+        {format ? <img src={'/art/templates/'+(format.cover || format.id)+'.webp'} alt=""/> : <CaseArt card={card}/>}
+        <span><Icon name={format?.icon || 'book'} size={17}/>{label}</span>
+      </div>
+      <div className="poster-caption"><h3>{subject.name}</h3><p>{format ? format.detail : card.hook}</p></div>
+    </div>
+  </section>;
+}
+
+function CasePicker({ selected, choose, scene, filter, onScene, setFilter, configure }) {
   const [query, setQuery] = useState('');
+  const [page, setPage] = useState(() => Math.max(0, Math.floor(CASES.indexOf(selected) / 6)));
   const lower = query.trim().toLowerCase();
   const candidates = lower ? CASES.filter(card => [card.name, ...card.keywords].some(text => text.toLowerCase().includes(lower)))
-    : [...scene.examples.map(id => CASE_BY_ID[id]), ...CASES.filter(card => !scene.examples.includes(card.id))];
+    : filter ? scene.examples.map(id => CASE_BY_ID[id]) : CASES;
+  const pages = Math.ceil(candidates.length / 6);
+  const current = Math.min(page, Math.max(0, pages - 1));
+  const visible = candidates.slice(current*6, current*6+6);
+  const picked = visible.includes(selected) ? selected : null;
+  const title = lower ? '搜索结果' : filter ? scene.label + '推荐' : '全部案卡';
+  function switchScene(item) {
+    setQuery('');
+    setPage(0);
+    if (item) onScene(item);
+    else setFilter('');
+  }
   return <div className="case-picker">
-    <label className="searchbar"><Icon name="search" /><input placeholder="在图鉴里找一个主题" aria-label="查找选题案卡" value={query}
-      onChange={event => setQuery(event.target.value)} /></label>
-    <div className="case-picker-list" role="group" aria-label="选择题材">
-      {candidates.map(card => <button key={card.id} className={`case-pick ${card.id === selected ? 'selected' : ''}`}
-        aria-pressed={card.id === selected} onClick={() => choose(card.id)}>
-        <span className={`pick-icon tone-${CATEGORY_BY_ID[card.category].color}`}><Icon name={CATEGORY_BY_ID[card.category].icon} size={18} /></span>
-        <span><strong>{card.name}</strong><small>{card.channel} · {card.difficulty}</small></span>
-        <Icon name={card.id === selected ? 'check' : 'next'} size={17} />
-      </button>)}
-      {!candidates.length && <p className="muted">没有匹配案卡，试试「退款」「充值」或「兼职」。</p>}
+    <div className="scene-bar">
+      <SceneChoices active={filter} onSelect={switchScene}/>
+      <button aria-pressed={!filter && !lower} onClick={() => switchScene(null)}>全部案卡</button>
+      <label className="searchbar"><Icon name="search" /><input type="search" placeholder="搜索全部案卡" aria-label="查找选题案卡" value={query}
+        onChange={event => { setQuery(event.target.value); setFilter(''); setPage(0); }}/></label>
     </div>
+    <div className="deck-heading">
+      <h3 aria-live="polite">{title} <span>{candidates.length}</span></h3>
+      {pages > 1 && <div className="deck-pages">
+        <button aria-label="上一组案卡" onClick={() => setPage((current + pages - 1) % pages)}><Icon name="back"/></button>
+        {current+1} / {pages}
+        <button aria-label="下一组案卡" onClick={() => setPage((current + 1) % pages)}><Icon name="next"/></button>
+      </div>}
+    </div>
+    {visible.length === 1 ? <button className="case-pick single-result" aria-pressed={!!picked} onClick={() => choose(visible[0].id)}>
+      <CaseArt card={visible[0]}/>
+      <span><strong>{visible[0].name}</strong>{visible[0].hook}
+        <b><Icon name={picked ? 'check' : 'plus'}/>{picked ? '已选案卡' : '选择这张案卡'}</b>
+      </span>
+    </button> : visible.length ? <div className={visible.length <= 3 ? "studio-deck short-deck" : "studio-deck"}>
+      <div key={title+current} className="studio-tiles" role="group" aria-label="选择题材">
+        {visible.map((card,index) => <button key={card.id} style={{'--order':index}} className="case-pick"
+          aria-pressed={card === selected} onClick={() => choose(card.id)}>
+          <CaseArt card={card}/><strong>{card.name}</strong>
+          {card === selected && <Icon name="check"/>}
+        </button>)}
+      </div>
+      <StudioPoster card={picked || visible[0]} label={picked ? '已选案卡' : '案卡预览'}/>
+    </div> : <p className="deck-empty">没有找到相关案卡。<button className="text-link" onClick={() => switchScene(null)}>查看全部案卡</button></p>}
+    <TopicActions disabled={!picked} configure={configure}/>
+  </div>;
+}
+
+function TopicActions({ disabled, configure }) {
+  return <div className="panel-actions">
+    <Button href="#/library" variant="plain" icon="book">先看看图鉴</Button>
+    <Button disabled={disabled} onClick={configure} end="arrow">下一步，选择玩法</Button>
   </div>;
 }
 
@@ -46,12 +102,14 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
   const initialCase = CASE_BY_ID[route.get('case')];
   const presetTemplate = findTemplate(route.get('template'));
   const [step, setStep] = useState(draft ? 3 : initialCase ? 2 : 1);
-  const [sourceMode, setSourceMode] = useState(initialCase || route.get('scene') ? 'cards' : 'phrase');
+  const [sourceMode, setSourceMode] = useState(draft || initialCase || route.get('scene') ? 'cards' : 'phrase');
+  const [filter, setFilter] = useState(!initialCase && !draft ? SCENE_BY_ID[route.get('scene')]?.id || '' : '');
+  const initialId = initialCase?.id ?? (filter ? selectedScene.examples[0] : '');
   const [prompt, setPrompt] = useState('');
   const [promptError, setPromptError] = useState('');
   const [fileName, setFileName] = useState('');
   const [config, setConfig] = useState(draft?.config ?? {
-    ...EXAMPLE_CONFIG, version:2, caseId: initialCase?.id ?? '', templateId: presetTemplate ? normalFormat(presetTemplate.id) : defaultFormat(initialCase?.id),
+    ...EXAMPLE_CONFIG, version:2, caseId: initialId, templateId: presetTemplate ? normalFormat(presetTemplate.id) : defaultFormat(initialId),
     sceneId: selectedScene.id, audience: selectedScene.audience, duration: 5, modeId: route.get('scene') === 'class' ? 'present' : 'solo',
     seed: Date.now() >>> 0, title: '', variants: {}, edits: {},
   });
@@ -68,6 +126,13 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
   const script=config.story?.drama?.script;
   const scene = SCENE_BY_ID[config.sceneId];
 
+  const format = findTemplate(normalFormat(config.templateId));
+  const gridRef = React.useRef(null);
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (grid.getBoundingClientRect().top < 0) grid.scrollIntoView({ block: 'start' });
+  }, [step, sourceMode]);
+
   const game = useMemo(() => ready && step === 3 ? openScene(config) : null, [ready, step, config]);
 
   function update(values) {
@@ -82,18 +147,40 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
     setPromptError('');
   }
 
+  function selectScene(item) {
+    setSourceMode('cards');
+    setFilter(item.id);
+    update({ sceneId: item.id, audience: item.audience });
+    choose(item.examples[0]);
+    setMatchedCases([]);
+  }
+
+  function configure() {
+    if (sourceMode === 'cards') setMatchedCases([]);
+    else {
+      if (!prompt.trim()) { setPromptError('请先写下主题或导入案例。'); return; }
+      const { matches, ...settings } = analyzeInput(prompt, config.sceneId);
+      const caseId = matches[0] || SCENE_BY_ID[settings.sceneId].examples[0];
+      setFilter('');
+      update({ ...settings, caseId, templateId: presetTemplate ? normalFormat(presetTemplate.id) : inferFormat(prompt) || defaultFormat(caseId),
+        story: undefined, edits: {}, variants: {} });
+      setMatchedCases(matches);
+    }
+    setStep(2);
+  }
+
   async function createStory(fromCard) {
     if(generating)return;
     const raw=fromCard ? selected.name+'。'+selected.hook : prompt.trim();
-    const showError=fromCard?setError:setPromptError;
+    const showError=setError;
     if(!raw){showError('请描述你想演练的情景。');return;}
     setGenerating(true);
     showError('');
     try {
       const local=analyzeInput(raw,config.sceneId);
-      const forced=fromCard?config.templateId:presetTemplate?normalFormat(presetTemplate.id):inferFormat(raw);
+      const forced=config.templateId;
       const result=await api('generate',{text:raw,sceneId:config.sceneId,templateId:forced,
-        ...(fromCard&&{caseId:config.caseId,audience:config.audience,modeId:config.modeId,duration:config.duration})});
+        caseId:config.caseId,audience:config.audience,modeId:config.modeId,duration:config.duration});
       if(!result.config?.story?.drama){
         const why={busy:'本地模型正在为其他作品编剧。',validation:'剧本或分镜未通过校验。',offline:'本地编剧模型还没连上。'};
         throw new Error((why[result.unavailable]||'没有收到完整剧本。')+' 已保留输入，请稍后重试。');
@@ -132,7 +219,7 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
   }
 
   function generate() {
-    if(!config.story?.drama)return createStory(true);
+    if(!config.story?.drama)return createStory(sourceMode === 'cards' || !prompt.trim());
     // A creator returning to the settings of an existing draft keeps their script.
     try {
       persist();
@@ -154,26 +241,26 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
   }
 
   return <div className="container inner-page workshop-page">
-    <PageHeader title="一句话创作工坊" description="说说想给谁讲哪种骗局，生成 1～2 分钟的互动情景、讲解卡和宣传海报。"
-      icon="spark" color="sky" />
-    <ol className="steps">
-      {steps.map((name, index) => <li key={name} className={`${step === index + 1 ? 'current' : ''} ${step > index + 1 ? 'done' : ''}`}>
-        <button disabled={generating||index + 1 > step} onClick={() => setStep(index + 1)} aria-current={step === index + 1 ? 'step' : undefined}>
-          <span>{step > index + 1 ? <Icon name="check" size={16} /> : index + 1}</span>{name}
-        </button>
-      </li>)}
-    </ol>
-    <div className="workshop-grid">
+    <PageHeader title="创作工坊" eyebrow="游戏制作台" icon="spark" />
+    <div ref={gridRef} className={`workshop-grid workshop-step-${step}`} data-reveal="">
+      <ol className="steps steps-rail" aria-label="创作流程">
+        {steps.map((name, index) => <li key={name} className={`${step === index + 1 ? 'current' : ''} ${step > index + 1 ? 'done' : ''}`}>
+          <button disabled={generating||index + 1 > step} onClick={() => setStep(index + 1)} aria-current={step === index + 1 ? 'step' : undefined}>
+            <span>{step > index + 1 ? <Icon name="check" size={16} /> : index + 1}</span>{name}
+          </button>
+        </li>)}
+      </ol>
       <div className="panel workshop-panel" aria-busy={generating} inert={generating}>
         {step === 1 && <>
-          <h2>这局想讲什么？</h2>
+          <div className="studio-heading"><h2>这局想讲什么？</h2>
           <div className="tab-row source-tabs" aria-label="选择输入方式">
             {[['phrase', '一句话'], ['cards', '选案卡'], ['import', '导入案例']].map(([id, label]) =>
-              <button key={id} className={sourceMode === id ? 'selected' : ''} onClick={() => { setSourceMode(id); setPromptError(''); }}>
+              <button key={id} aria-pressed={sourceMode === id} className={sourceMode === id ? 'selected' : ''} onClick={() => { setSourceMode(id); setPromptError(''); }}>
                 <Icon name={{ phrase: 'message', cards: 'book', import: 'file' }[id]} size={16} />{label}
               </button>)}
-          </div>
-          {sourceMode === 'cards' ? <CasePicker selected={config.caseId} choose={choose} scene={scene} /> : <>
+          </div></div>
+          {sourceMode === 'cards' ? <CasePicker selected={selected} choose={choose} scene={scene} filter={filter} onScene={selectScene} setFilter={setFilter} configure={configure}/> :
+          <div className="topic-entry"><div className="topic-write">
             <label className="field-label" htmlFor="topic-input">{sourceMode === 'phrase' ? '一句话描述活动' : '粘贴或上传案例'}</label>
             <textarea id="topic-input" className="prompt-box" maxLength={6000} value={prompt}
               onChange={event => { setPrompt(event.target.value); setPromptError(''); }}
@@ -182,44 +269,49 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
               <button key={item} onClick={() => { setPrompt(item); setPromptError(''); }}><Icon name="plus" size={13} />{item}</button>)}</div>
               : <label className="file-drop"><Icon name="file" /><span>{fileName || '选择 TXT 或 Markdown 文件'}</span>
                 <input type="file" accept=".txt,.md,text/plain,text/markdown" onChange={loadText} /></label>}
-            <p className="field-note">先写完整剧本，再编排三轮交涉和三种结局。请先移除个人信息。</p>
-          </>}
-          {promptError && <p className="error-text" role="alert">{promptError}</p>}
-          <div className="panel-actions">
-            <Button href="#/library" variant="plain" icon="book">先看看图鉴</Button>
-            {sourceMode === 'cards' ? <Button disabled={!selected} onClick={() => setStep(2)} end="arrow">下一步</Button>
-              : <Button onClick={()=>createStory(false)} disabled={generating} icon="spark" end="arrow">{generating ? '正在写剧本、编排分镜…' : '一键生成游戏'}</Button>}
+            <p className="field-note">请勿填写真实姓名、联系方式或账号。</p>
           </div>
+          <div className="topic-scenes">
+            <img className="studio-art" src="/art/hero.webp" alt=""/>
+            <h3>按场景选案卡</h3><SceneChoices active="" onSelect={selectScene}/>
+          </div></div>}
+          {promptError && <p className="error-text" role="alert">{promptError}</p>}
+          {sourceMode !== 'cards' && <TopicActions configure={configure}/>}
         </>}
         {step === 2 && <>
-          <h2>这局怎么玩？</h2>
-          {!!matchedCases.length && <div className="identified">
-            <Icon name="badge" /><div><strong>匹配到「{selected?.name}」</strong><p>{scene.label} · {config.audience} · {config.duration} 分钟</p></div>
-            {matchedCases.length > 1 && <select aria-label="切换匹配案卡" value={config.caseId} onChange={event => choose(event.target.value)}>
-              {matchedCases.map(id => <option key={id} value={id}>{CASE_BY_ID[id].name}</option>)}</select>}
-          </div>}
+          <div className="studio-heading"><h2>这局怎么玩？</h2>
+            <button className="topic-back" aria-label={'返回选题，当前主题为'+selected.name} onClick={() => setStep(1)}><CaseArt card={selected}/>{selected.name}<Icon name="back" size={16}/></button>
+          </div>
+          {matchedCases.length > 1 && <label className="matched-select">切换匹配案卡
+            <select value={config.caseId} onChange={event => choose(event.target.value)}>
+              {matchedCases.map(id => <option key={id} value={id}>{CASE_BY_ID[id].name}</option>)}
+            </select></label>}
+          <div className="studio-deck format-deck">
+            <div className="studio-tiles template-picker" role="group" aria-label="选择游戏模板">
+              {FORMATS.map((item,index) => <button key={item.id} style={{'--order':index}} aria-pressed={format.id === item.id}
+                onClick={() => update({ templateId:item.id, story:item.id === config.templateId ? config.story : undefined })}
+                className={format.id === item.id ? 'template-pick selected' : 'template-pick'}>
+                <img src={'/art/templates/'+(item.cover||item.id)+'.webp'} alt=""/>
+                <strong>{item.name}</strong>{format.id === item.id && <Icon name="check"/>}
+              </button>)}
+            </div>
+            <StudioPoster format={format} label="已选玩法"/>
+          </div>
+          <div className="studio-settings">
           <div className="config-fields">
-            <label className="field-label">使用场景<select value={config.sceneId} onChange={event => update({ sceneId: event.target.value, audience: SCENE_BY_ID[event.target.value].audience })}>
+            <label className="field-label">使用场景<select value={config.sceneId} onChange={event => { setFilter(''); update({ sceneId: event.target.value, audience: SCENE_BY_ID[event.target.value].audience }); }}>
               {SCENES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
             <label className="field-label">参与人群<select value={config.audience} onChange={event => update({ audience: event.target.value,story:undefined })}>
               {AUDIENCES.map(item => <option key={item}>{item}</option>)}</select></label>
-            <label className="field-label">活动时长（含讲解）<select value={config.duration} onChange={event => update({ duration: Number(event.target.value) })}>
-              {DURATIONS.map(item => <option key={item} value={item}>{item} 分钟</option>)}</select></label>
+            <label className="field-label">活动时长<select value={config.duration} onChange={event => update({ duration: Number(event.target.value) })}>
+              {DURATIONS.map(item => <option key={item} value={item}>{item} 分钟（含讲解）</option>)}</select></label>
           </div>
-          <h3 className="field-title">互动方式</h3>
+          <div><h3 className="field-title">互动方式</h3>
           <div className="mode-row" role="group" aria-label="选择互动方式">
             {MODES.map(item => <button key={item.id} className={`mode-button ${config.modeId === item.id ? 'selected' : ''}`}
               aria-pressed={config.modeId === item.id} onClick={() => update({ modeId: item.id })}><Icon name={item.icon} />{item.label}</button>)}
           </div>
-          <div className="subheading"><h3>情景玩法</h3><span>选择偏好的分镜 · 三轮剧情交涉</span></div>
-          <div className="template-picker" role="group" aria-label="选择游戏模板">
-            {FORMATS.map(template => <button key={template.id} aria-pressed={config.templateId === template.id}
-              onClick={() => update({ templateId: template.id, story: template.id === config.templateId ? config.story : undefined })} className={`template-pick ${config.templateId === template.id ? 'selected' : ''}`}>
-              <span className={`pick-icon tone-${template.color}`}><Icon name={template.icon} size={20} /></span>
-              <span><strong>{template.name}</strong><small>{shotHints[template.id]||template.action}</small></span>
-              {config.templateId === template.id && <Icon name="check" size={19} />}
-            </button>)}
-          </div>
+          </div></div>
           {error && <p className="error-text" role="alert">{error}</p>}
           <div className="panel-actions"><Button variant="outline" icon="arrow-left" onClick={() => setStep(1)}>上一步</Button>
             <Button icon="spark" end="arrow" disabled={generating} onClick={generate}>{generating?'正在写剧本、编排分镜…':config.story?.drama?'保存并返回预览':'生成这局游戏'}</Button></div>
@@ -275,19 +367,6 @@ export function Workshop({ route, draft, saveDraft, onShare, notify }) {
             <Button variant="plain" href="#/works" end="arrow">查看我的作品</Button></div>
         </>}
       </div>
-      <aside className="workshop-aside">
-        <div className="panel selected-card">
-          <h3>{selected ? '当前案卡' : '从一个场景开始'}</h3>
-          {selected ? <><CaseArt card={selected} /><h4>{selected.name}</h4><p>{selected.hook}</p>
-            <ul>{selected.flags.slice(0, 2).map(flag => <li key={flag}>{flag}</li>)}</ul></>
-            : <div className="aside-scenes">{SCENES.map(item => <button onClick={() => {
-              update({ sceneId: item.id, audience: item.audience }); setSourceMode('cards');
-            }} key={item.id}><span className={`pick-icon tone-${item.color}`}><Icon name={item.icon} size={17} /></span>
-              {item.label}<Icon name="next" size={16} /></button>)}</div>}
-        </div>
-        <div className="aside-note"><Icon name="filecheck" size={21} /><div><strong>生成后一起拿到</strong>
-          <p>可试玩的小游戏、主持人讲解卡、宣传海报和课后群文案。</p></div></div>
-      </aside>
     </div>
     {editing !== null && <Modal title={editing === 'title' ? '编辑作品标题' : '编辑这一步的情境'} close={() => { setEditing(null); setError(''); }}>
       <label className="field-label" htmlFor="edit-text">{editing === 'title' ? '作品标题' : '情境文字'}</label>

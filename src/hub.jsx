@@ -1,16 +1,16 @@
 import { episodes, titleFor } from './episodes.mjs';
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Award, BookOpen, Check, ChevronRight, Clock, ExternalLink, Flame, LockKeyhole, Medal, Sparkles, Trophy } from 'lucide-react';
+import { ArrowRight, Award, BookOpen, Check, ChevronRight, Clock, Flame, LockKeyhole, Medal, Sparkles, Trophy } from 'lucide-react';
 import { CASE_BY_ID, CATEGORY_BY_ID, FEATURED_CASES, SCENES } from './data.mjs';
 import { TIERS, ORDER, FORMATS, defaultFormat, formatFor, unlockedTier } from './micro.mjs';
-import { Button, Chip, Empty, Icon, Modal, SectionHeading, api, readLocal, toRoute } from './ui.jsx';
+import { Button, Chip, Empty, Icon, SectionHeading, api, readLocal, toRoute } from './ui.jsx';
 import { CaseArt, CaseDetails } from './pages.jsx';
+import { AlertDetail, AlertGrid, AlertWall, WALL_TINTS, alertLink } from './wall.jsx';
 import { getProfile, Stars } from './rewards.jsx';
-import { seedAlerts, seedScenes } from './seeds.mjs';
+import { seedAlerts } from './seeds.mjs';
 
 const play = (id,from='map',template=defaultFormat(id)) => toRoute('play',{case:id,template,from});
 const replay = item => item.remoteId ? toRoute('play/'+item.remoteId,{from:'profile'}) : toRoute('play',{case:item.caseId,template:item.format,from:'profile',run:item.runId || item.id});
-const alertLink = item => item.gameId ? toRoute('play/'+item.gameId,{from:'latest'}) : toRoute('play',{case:item.caseId,alert:item.id,from:'latest'});
 function useAlerts() {
   const [feed,setFeed] = useState({items:seedAlerts,loading:true});
   useEffect(() => {
@@ -31,39 +31,36 @@ function useAlerts() {
 function AlertCards({ items }) {
   const [detail,setDetail] = useState(null);
   return <>
-    <div className="mh-stories">{items.map(item => {
+    <div className="chapter-list">{items.map((item,index) => {
       const card=CASE_BY_ID[item.caseId];
-      return <article className="mh-story" key={item.id}>
-        <button className="mh-cover" onClick={() => setDetail(item)} aria-label={'阅读'+item.title}>
-          <CaseArt card={card}/><span><Flame size={15}/>{card.name}</span>
+      return <article className="chapter-card" key={item.id} style={{'--i':Math.min(index,6)}}>
+        <button className="chapter-cover" onClick={() => setDetail(item)} aria-label={'阅读'+item.title}>
+          <CaseArt card={card}/><span className="chapter-no">{String(index+1).padStart(2,'0')}</span>
         </button>
-        <div className="mh-meta">{item.source}<time>{item.date}</time></div>
-        <h3><button onClick={() => setDetail(item)}>{item.title}</button></h3>
-        <p>{item.summary}</p>
-        <div className="mh-actions"><button onClick={() => setDetail(item)}>查看预警 <BookOpen size={16}/></button>
-          <a href={alertLink(item)}>玩一局 <ArrowRight size={17}/></a></div>
+        <div className="chapter-copy">
+          <div className="chapter-meta"><span><Flame size={14}/>{item.source}</span><time>{item.date}</time></div>
+          <h3><button onClick={() => setDetail(item)}>{item.title}</button></h3>
+          <p>{item.summary}</p>
+          <span className="chapter-case"><Icon name="shield" size={13}/>{card.name}</span>
+        </div>
+        <div className="chapter-side">
+          <a className="chapter-play" href={alertLink(item)} aria-label={'玩一局：'+item.title}><ArrowRight size={20}/></a>
+          <button className="chapter-read" onClick={() => setDetail(item)}>查看预警 <BookOpen size={15}/></button>
+        </div>
       </article>;
     })}</div>
-    {detail && <Modal title={detail.title} close={() => setDetail(null)} width="modal-wide">
-      <div className="case-detail-banner"><CaseArt card={CASE_BY_ID[detail.caseId]}/></div>
-      <p className="source-line">{detail.date}　{detail.source}　<a href={detail.url} target="_blank" rel="noreferrer">原文 <ExternalLink size={14}/></a></p>
-      <p className="lead">{detail.summary}</p>
-      <div className="case-insights">
-        <section><h3>风险信号</h3><ul>{[...new Set([detail.redFlag,...(seedScenes[detail.id]?.story.clue1 ? [seedScenes[detail.id].story.clue1,seedScenes[detail.id].story.clue2] : CASE_BY_ID[detail.caseId].flags)].filter(Boolean))].map(flag=><li key={flag}>{flag}</li>)}</ul></section>
-        <section><h3>防范建议</h3><ol>{[...new Set([detail.advice,...CASE_BY_ID[detail.caseId].steps].filter(Boolean))].map(step=><li key={step}>{step}</li>)}</ol></section>
-      </div>
-      <div className="modal-actions end"><Button variant="outline" href={toRoute('create',{case:detail.caseId})}>用此主题创作</Button>
-        <Button href={alertLink(detail)} icon="play">体验微情景</Button></div>
-    </Modal>}
+    {detail && <AlertDetail item={detail} close={() => setDetail(null)}/>}
   </>;
 }
 export function Latest() {
   const feed = useAlerts();
-  return <div className="container inner-page mh-latest">
+  const [center,setCenter] = useState(0);
+  const tone = WALL_TINTS[center % WALL_TINTS.length];
+  return <div className="container inner-page mh-latest" style={{'--wall-tint':tone.tint,'--wall-ink':tone.ink}}>
     <div className="mh-heading"><div><span className="mh-eyebrow"><Flame size={17}/>反诈情报站</span><h1>最新骗局</h1>
-      <p>读警方公开预警，在 1～2 分钟的模拟情景里练一次。</p></div>
-      <small>{feed.loading?'正在检查更新…':feed.offline?'采集暂不可用 · 展示最近保存的预警':feed.checkedAt?'最近采集 '+new Date(feed.checkedAt).toLocaleString('zh-CN'):'精选公开预警 · 按来源日期排序'}</small></div>
-    <AlertCards items={feed.items}/>
+    </div>
+      {feed.loading && <small role="status">正在检查更新…</small>}</div>
+    <AlertWall items={feed.items} onCenter={setCenter}/>
   </div>;
 }
 
@@ -110,7 +107,7 @@ export function Home({ notify }) {
     <div className="container mh-body">
       <SectionHeading title="最新骗局" description="从公开预警中挑一件，动手拆穿它。" action={<Button href="#/latest" variant="plain" end="arrow">全部预警</Button>}/>
       <AlertCards items={feed.items.slice(0,3)}/>
-      <section className="home-editorial-section home-cases-section" aria-labelledby="featured-title">
+      <section className="home-editorial-section home-cases-section" aria-labelledby="featured-title" data-reveal="">
         <div className="home-section-heading">
           <div><span className="paper-label">今日推荐</span><h2 id="featured-title">热门骗局</h2></div>
           <Button variant="plain" href="#/library" end="arrow">浏览图鉴</Button>
@@ -123,9 +120,9 @@ export function Home({ notify }) {
         </div>
       </section>
       <SectionHeading title="八种情景玩法" action={<Button href="#/templates" variant="plain" end="arrow">选择玩法</Button>}/>
-      <div className="mh-formats">{FORMATS.map(item=><a key={item.id} href={play(item.demo,'templates',item.id)}>
+      <div className="mh-formats" data-reveal="">{FORMATS.map(item=><a key={item.id} href={play(item.demo,'templates',item.id)}>
         <img src={'/art/templates/'+(item.cover||item.id)+'.webp'} alt=""/><strong>{item.name}<ArrowRight size={18}/></strong><small>{item.action}</small></a>)}</div>
-      <section className="mh-create"><div><h2>把身边的事做成一局游戏</h2><p>选好场景，生成微情景、讲解卡和宣传海报。</p></div>
+      <section className="mh-create" data-reveal=""><div><h2>把身边的事做成一局游戏</h2></div>
         <nav>{SCENES.map(scene=><a key={scene.id} href={toRoute('create',{scene:scene.id})}><Icon name={scene.icon}/>{scene.label}</a>)}</nav></section>
     </div>
     {activeCase && <CaseDetails card={activeCase} close={() => setActiveCase(null)} notify={notify} />}
@@ -170,7 +167,7 @@ export function ChallengeMap() {
           </button>;
         })}</div>
       </div>
-      <aside className="mh-mission">
+      <aside className="mh-mission" key={selected} aria-live="polite">
         {chapter&&!chapter.beats?<img className="case-art" alt={chapter.title} src={'/art/stories/'+chapter.art+'.png'}/>:<CaseArt card={{...card,name:titleFor(card.id)}}/>}
         <div><span className="mh-eyebrow"><Clock size={16}/>{chapter.place+' · '+chapter.label}</span>
           <h2>{titleFor(card.id)}</h2><p>{chapter.lead}</p>
@@ -179,7 +176,7 @@ export function ChallengeMap() {
         </div>
       </aside>
     </div>
-    {current===3 && <><SectionHeading title="最新预警加练" description="跟进真实变体，练好应对动作。"/><AlertCards items={feed.items.slice(0,3)}/></>}
+    {current===3 && <><SectionHeading title="最新预警加练" description="跟进真实变体，练好应对动作。"/><AlertGrid items={feed.items.slice(0,3)}/></>}
   </div>;
 }
 
@@ -192,14 +189,17 @@ export function Profile({ notify }) {
   return <div className="container inner-page mh-profile">
     <div className="mh-profile-hero">
       <div><span className="mh-eyebrow"><Medal/>个人反诈档案</span><h1>{tier.name} · {tier.label}</h1>
-        <p>进度保存在当前浏览器，闯关、热案与分享试玩共同累计。</p></div>
+        <p>进度保存在当前浏览器，闯关、热案与分享试玩共同累计。</p>
+        <div className="collection-meter" aria-hidden="true">{ORDER.map((id,index) =>
+          <i key={id} className={ids.includes(id) ? 'earned' : ''} style={{'--order':index}}/>)}</div>
+      </div>
       <div className="mh-stats">{[[ORDER.filter(id=>profile.best[id]===3).length,'三星通关'],[ids.length+'/36','收集案卡'],[profile.badges.length,'勋章']].map(([value,label])=>
         <div key={label}><b>{value}</b><small>{label}</small></div>)}</div>
     </div>
     <div className="mh-awards">{profile.badges.length ? profile.badges.map(value=><span key={value}><Award/>{value}</span>) :
       <p><Sparkles size={18}/>通关解锁图鉴，连续完美识破同类的不同骗局可获得专属称号。</p>}</div>
     <div className="tab-row">{[['errors','易踩坑点'],['cards','我的图鉴'],['history','最近战绩']].map(([key,label])=>
-      <button key={key} onClick={()=>setTab(key)} className={tab===key?'selected':''}>{label}</button>)}</div>
+      <button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)} className={tab===key?'selected':''}>{label}</button>)}</div>
     {tab==='errors' && (profile.errors.length ? <div className="mh-list">{profile.errors.map(item=>
       <article key={[item.caseId,item.format,item.step].join(':')}>
         {item.image?<img src={item.image} alt="失误操作回放"/>:<CaseArt card={CASE_BY_ID[item.caseId]}/>}

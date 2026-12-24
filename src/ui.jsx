@@ -34,15 +34,19 @@ export function Chip({ children, color = 'paper' }) {
   return <span className={`chip tone-${color}`}>{children}</span>;
 }
 
-export function PageHeader({ title, description, icon = 'shield', color = 'sky', actions }) {
-  return <section className={`page-header tone-${color}`}>
+export function PageHeader({ title, eyebrow, description, icon = 'shield', color = 'sky', actions }) {
+  if (eyebrow) return <div className="mh-heading">
+    <div><span className="mh-eyebrow"><Icon name={icon} size={17}/>{eyebrow}</span><h1>{title}</h1></div>
+    {actions}
+  </div>;
+  return <section className={`page-header tone-${color}`} data-reveal="">
     <div><h1>{title}</h1><p>{description}</p>{actions}</div>
     <div className="page-emblem"><Icon name={icon} size={66} /></div>
   </section>;
 }
 
 export function SectionHeading({ title, description, action }) {
-  return <div className="section-heading">
+  return <div className="section-heading" data-reveal="">
     <div><h2>{title}</h2>{description && <p>{description}</p>}</div>
     {action}
   </div>;

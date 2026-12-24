@@ -1,9 +1,8 @@
 /* Let only the landing page grow with the viewport. Dialogs and the game stage keep their own sizing. */
-body:has(.mh-home) { --home-unit:clamp(16px,calc(8px + .61vw),38px); }
+:root { --home-unit:clamp(16px,calc(8px + .61vw),38px); }
 .mh-body .mh-formats a { display:flex; flex-direction:column; }
 .mh-body .mh-formats strong { padding-bottom:0; }
 .mh-body .mh-formats small { padding:7px 16px 16px; color:var(--muted); line-height:1.5; text-wrap:balance; }
-.mh-body .mh-story h3 button { text-wrap:balance; }
 .mh-home .home-hero-copy p { text-wrap:pretty; }
 .mh-body .home-case-small .case-photo { background-size:cover; }
 .mh-body .home-case-copy h3 button:focus-visible { outline-offset:4px; }
@@ -14,20 +13,24 @@ body:has(.mh-home) { --home-unit:clamp(16px,calc(8px + .61vw),38px); }
 .mh-template-grid .template-action { flex:0 0 auto; }
 .mh-template-grid .button { padding-inline:12px; }
 @media (min-width:1061px) {
-  body:has(.mh-home) :is(.header-inner,.home-hero-inner,.footer-inner,.mh-current>.container,.mh-body) {
+  /* The header keeps the landing-page scale on every route so navigation never shifts or shrinks. */
+  .header-inner { width:calc(100% - clamp(72px,9vw,460px)); font-size:var(--home-unit); min-height:4.8em; }
+  .brand { gap:.6em; }
+  .brand-icon { width:2.9em; height:2.9em; flex-basis:2.9em; }
+  .brand strong { font-size:1.22em; }
+  .site-nav { gap:2vw; }
+  .site-nav a { font-size:1em; }
+  .site-nav a.active::after { height:.18em; }
+  .button.header-action { padding:.68em 1.1em!important; min-height:2.9em!important; font-size:.93em!important; }
+  .header-inner svg { width:1.2em; height:1.2em; flex:none; }
+  .header-inner .button { border-radius:.62em; padding:.75em 1.05em; gap:.52em; font-size:.97em; }
+  body:has(.mh-home) :is(.home-hero-inner,.footer-inner,.mh-current>.container,.mh-body) {
     width:calc(100% - clamp(72px,9vw,460px)); font-size:var(--home-unit);
   }
-  body:has(.mh-home) :is(.header-inner,.footer-inner) { min-height:4.8em; }
-  body:has(.mh-home) .brand { gap:.6em; }
-  body:has(.mh-home) .brand-icon { width:2.9em; height:2.9em; flex-basis:2.9em; }
-  body:has(.mh-home) .brand strong { font-size:1.22em; }
-  body:has(.mh-home) .site-nav { gap:2vw; }
-  body:has(.mh-home) .site-nav a { font-size:1em; }
-  body:has(.mh-home) .site-nav a.active::after { height:.18em; }
+  body:has(.mh-home) .footer-inner { min-height:4.8em; }
   body:has(.mh-home) .footer-links { font-size:.9em; gap:1.7em; }
-  body:has(.mh-home) .button.header-action { padding:.68em 1.1em!important; min-height:2.9em!important; font-size:.93em!important; }
-  body:has(.mh-home) :is(.header-inner,.mh-home,.mh-current,.mh-body) svg { width:1.2em; height:1.2em; flex:none; }
-  body:has(.mh-home) :is(.header-inner,.mh-home,.mh-body) .button { border-radius:.62em; padding:.75em 1.05em; gap:.52em; font-size:.97em; }
+  body:has(.mh-home) :is(.mh-home,.mh-current,.mh-body) svg { width:1.2em; height:1.2em; flex:none; }
+  body:has(.mh-home) :is(.mh-home,.mh-body) .button { border-radius:.62em; padding:.75em 1.05em; gap:.52em; font-size:.97em; }
   .mh-home .home-hero-inner { min-height:min(40vw,68svh); grid-template-columns:46fr 54fr; gap:3vw; }
   .mh-home .home-hero-copy { padding:clamp(32px,min(4vw,5.5svh),115px) 0; min-width:0; }
   .mh-home .home-hero-kicker { gap:.55em; margin-bottom:1.45em; font-size:.88em; }
@@ -40,7 +43,7 @@ body:has(.mh-home) { --home-unit:clamp(16px,calc(8px + .61vw),38px); }
   .mh-home .home-hero-visual img { width:100%; height:100%; max-width:100%; object-position:70% bottom; }
   .mh-current>.container { min-height:6em; gap:2.2em; }
   .mh-current a { gap:.9em; }
-  .mh-current a small,.mh-body .mh-meta { font-size:.85em; }
+  .mh-current a small,.mh-body .chapter-meta { font-size:.85em; }
   .mh-current a strong { margin-top:.35em; }
   .mh-current .mh-rank-icon { width:3.2em; height:3.2em; }
   body:has(.mh-home) .mh-current .mh-rank-icon svg,.mh-current .container a:last-child>svg:first-child { width:1.65em; height:1.65em; }
@@ -52,12 +55,14 @@ body:has(.mh-home) { --home-unit:clamp(16px,calc(8px + .61vw),38px); }
   .mh-body .section-heading p,.mh-body .mh-create p { margin-top:.45em; font-size:.95em; }
   .mh-body :is(.mh-stories,.mh-formats) { gap:1.4em; }
   .mh-body :is(.mh-story,.mh-formats a) { border-radius:1em; box-shadow:.2em .23em 0 #18284b; }
-  .mh-body .mh-cover>span { font-size:.86em; left:1.1em; bottom:.95em; padding:.4em .65em; gap:.45em; border-radius:.48em; }
-  .mh-body .mh-meta { margin:1.2em 1.4em .68em; }
-  .mh-body .mh-story h3 { font-size:1.33em; margin-inline:.9em; }
-  .mh-body .mh-story p { font-size:.94em; margin:.6em 1.28em 1.25em; }
-  .mh-body .mh-actions { padding:.95em 1.28em; font-size:.94em; }
-  .mh-body .mh-actions a { font-size:1.06em; }
+  .mh-body .chapter-list { gap:.95em; }
+  .mh-body .chapter-card { grid-template-columns:10.5em minmax(0,1fr) auto; gap:0 1.3em; padding:.8em 1.1em .8em .8em; border-radius:1em; box-shadow:.2em .23em 0 #18284b; }
+  .mh-body .chapter-copy h3 { font-size:1.3em; }
+  .mh-body .chapter-copy p { font-size:.94em; }
+  .mh-body .chapter-case { font-size:.75em; margin-top:.6em; }
+  .mh-body .chapter-play { width:2.8em; height:2.8em; }
+  .mh-body .chapter-read { font-size:.82em; }
+  .mh-body .chapter-no { width:1.9em; height:1.9em; font-size:.75em; }
   .mh-body .home-section-heading { padding-bottom:.9em; margin-bottom:1.65em; }
   .mh-body .home-section-heading>div { gap:1.05em; }
   .mh-body .home-section-heading h2 { font-size:3.1em; }
@@ -88,15 +93,15 @@ body:has(.mh-home) { --home-unit:clamp(16px,calc(8px + .61vw),38px); }
   .mh-home .home-hero-copy p { font-size:15px; width:auto; white-space:normal; text-wrap:pretty; }
   .mh-home .home-hero-visual img { object-position:center bottom; max-width:102%; }
   .mh-home .home-hero-copy .button { padding-inline:13px; font-size:14px; }
-  body:has(.mh-home) .header-inner { gap:10px; }
-  body:has(.mh-home) .site-nav { gap:1.28vw; }
-  body:has(.mh-home) .brand { gap:6px; }
-  body:has(.mh-home) .brand strong { font-size:17px; }
-  body:has(.mh-home) .header-action { padding-inline:10px!important; }
+  .header-inner { gap:10px; }
+  .site-nav { gap:1.28vw; }
+  .brand { gap:6px; }
+  .brand strong { font-size:17px; }
+  .header-action { padding-inline:10px!important; }
 }
 @media (min-width:751px) and (max-width:900px) {
-  body:has(.mh-home) .header-action { display:none; }
-  body:has(.mh-home) .site-nav .mh-profile-mobile { display:flex; }
+  .header-action { display:none; }
+  .site-nav .mh-profile-mobile { display:flex; }
   .mh-body .mh-formats { grid-template-columns:1fr 1fr; }
 }
 @media(max-width:750px) {

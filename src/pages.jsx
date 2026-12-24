@@ -1,3 +1,4 @@
+import { LayoutGrid, List, Shuffle, Trash2, Trophy } from 'lucide-react';
 import React, { useMemo, useState, useEffect } from 'react';
 import {
   AUDIENCES, CASES, CASE_BY_ID, CATEGORIES, CATEGORY_BY_ID, LIBRARY_DATE,
@@ -38,15 +39,28 @@ export function SceneArt({ game, onState }) {
   return custom ? <img className="case-art" src={custom} alt={game.case.name} onError={() => { setCustom(''); onState?.('missing'); }}/> : <CaseArt card={game.case}/>;
 }
 
-function CaseCard({ card, choose }) {
+function CaseCard({ card, choose, order }) {
+  const [revealed, setRevealed] = useState(false);
   const category = CATEGORY_BY_ID[card.category];
-  return <article className="case-card">
-    <button className="card-cover-button" onClick={() => choose(card)} aria-label={`查看${card.name}`}><CaseArt card={card} /></button>
+  const tier = TIERS[tierIndex(card.id)];
+  return <article className="case-card" style={{'--order':order % 6}}>
+    <button className="card-cover-button" onClick={() => choose(card)} aria-label={revealed ? card.flags.slice(0,2).join('，') + '，查看' + card.name : '查看' + card.name}>
+      <div className="case-faces" data-revealed={revealed}>
+        <div className="case-front"><CaseArt card={card}/><Chip color={category.color}><Icon name={category.icon} size={15}/>{category.label}</Chip></div>
+        <div className="case-back" aria-hidden={!revealed}>
+          <strong><Icon name="search" size={17}/>破绽在哪儿？</strong>
+          {card.flags.slice(0,2).map(flag => <span key={flag}>{flag}</span>)}
+        </div>
+      </div>
+    </button>
     <div className="case-card-body">
-      <div className="card-meta"><Chip color={category.color}>{category.label}</Chip><span>{TIERS[tierIndex(card.id)].name}</span></div>
-      <h3><button onClick={() => choose(card)}>{card.name}</button></h3>
+      <div className="case-name"><h3><button onClick={() => choose(card)}>{card.name}</button></h3>
+        <span><Trophy size={16} fill={tier.color}/>{tier.name}</span></div>
       <p>{card.hook}</p>
-      <a className="text-link" href={toRoute('create', { case: card.id })}>用这张案卡生成 <Icon name="external" size={15} /></a>
+      <div className="case-links">
+        <button onClick={() => setRevealed(!revealed)} aria-pressed={revealed}><Icon name="repeat" size={16}/>{revealed ? '翻回正面' : '看破绽'}</button>
+        <a className="text-link" href={toRoute('create', { case: card.id })}>用作选题 <Icon name="external" size={16}/></a>
+      </div>
     </div>
   </article>;
 }
@@ -104,22 +118,27 @@ export function Library({ notify }) {
       (!audience || card.audiences.includes(audience)) &&
       [card.name, card.hook, ...card.keywords, ...card.flags].some(value => value.toLowerCase().includes(query)));
   }, [text, category, audience]);
-  return <div className="container inner-page">
-    <PageHeader title="骗局图鉴" description={`${CASES.length} 张情境案卡，带你识别诱因、看清破绽，知晓应对动作。`} icon="book" color="lime" />
+  const lastDraw = React.useRef(null);
+  function drawCase() {
+    const pool = cards.length > 1 ? cards.filter(card => card !== lastDraw.current) : cards;
+    lastDraw.current = pool[Math.floor(Math.random() * pool.length)];
+    setActiveCase(lastDraw.current);
+  }
+  return <div className="container inner-page catalog library-page">
+    <PageHeader actions={<Button variant="lime" disabled={!cards.length} onClick={drawCase}><Shuffle size={18}/>抽一张案卡</Button>} title="骗局图鉴" eyebrow={<span aria-live="polite">{cards.length} 张案卡</span>} icon="book" />
     <div className="filter-section">
       <div className="filter-row"><label className="searchbar"><Icon name="search" /><input value={text} onChange={event => setText(event.target.value)} placeholder="搜索骗局、关键词或破绽" aria-label="搜索骗局" /></label>
         <label className="select-label">适合人群<select value={audience} onChange={event => setAudience(event.target.value)}><option value="">全部人群</option>
           {AUDIENCES.map(item => <option key={item}>{item}</option>)}</select></label>
       </div>
       <div className="tab-row" aria-label="骗局分类">
-        <button className={!category ? 'selected' : ''} onClick={() => setCategory('')}>全部</button>
-        {CATEGORIES.map(item => <button key={item.id} className={category === item.id ? 'selected' : ''} onClick={() => setCategory(item.id)}>
+        <button aria-pressed={!category} className={!category ? 'selected' : ''} onClick={() => setCategory('')}>全部</button>
+        {CATEGORIES.map(item => <button key={item.id} aria-pressed={category === item.id} className={category === item.id ? 'selected' : ''} onClick={() => setCategory(item.id)}>
           <Icon name={item.icon} size={15} />{item.label}
         </button>)}
       </div>
     </div>
-    <div className="results-count" aria-live="polite">找到 {cards.length} 张案卡</div>
-    {cards.length ? <div className="cards-grid">{cards.map(card => <CaseCard key={card.id} card={card} choose={setActiveCase} />)}</div>
+    {cards.length ? <div className="cards-grid" key={category+audience}>{cards.map((card,order) => <CaseCard key={card.id} order={order} card={card} choose={setActiveCase} />)}</div>
       : <Empty icon="search" title="没有找到匹配的案卡" description="试试「退款」「屏幕共享」或清空筛选条件。"
         action={<Button variant="outline" onClick={() => { setText(''); setCategory(''); setAudience(''); }}>清空筛选</Button>} />}
     {activeCase && <CaseDetails card={activeCase} close={() => setActiveCase(null)} notify={notify} />}
@@ -146,9 +165,22 @@ function TemplateCard({ template }) {
 
 export function Templates() {
   return <div className="container inner-page">
-    <PageHeader title="情景玩法" description="拼回截图、连接证词、遮住隐私或接通原渠道。挑一种方式开始演练。" icon="game" color="peach" />
+    <PageHeader title="情景玩法" eyebrow={FORMATS.length + " 种玩法"} icon="game" color="peach" />
     <div className="cards-grid mh-template-grid">{FORMATS.map(template => <TemplateCard key={template.id} template={template} />)}</div>
   </div>;
+}
+
+function FirstWork() {
+  return <section className="first-work">
+    <div><h2>从哪一张<br/>开始创作？</h2>
+      <Button variant="lime" href="#/library" end="arrow">去图鉴挑选</Button>
+    </div>
+    <div className="starter-fan">
+      {['game-recharge','refund','ai-voice'].map(id => <a key={id} href={toRoute('create',{case:id})}>
+        <CaseArt card={CASE_BY_ID[id]}/><strong>{CASE_BY_ID[id].name}<Icon name="external" size={16}/></strong>
+      </a>)}
+    </div>
+  </section>;
 }
 
 export function Works({ drafts, remove, duplicate, onShare }) {
@@ -156,34 +188,49 @@ export function Works({ drafts, remove, duplicate, onShare }) {
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState(null);
   const [publishing, setPublishing] = useState(null);
-  const items = drafts.filter(draft => (tab === 'all' || (tab === 'published' ? draft.status === 'published' : draft.status !== 'published')) &&
-    openScene(draft.config).name.includes(search.trim()));
-  return <div className="container inner-page">
-    <PageHeader title="我的作品" description="继续修改草稿，复用上次的班会作品，或再次分享试玩。"
-      icon="bag" color="lilac" actions={<Button href="#/create" icon="plus">新建小游戏</Button>} />
-    <div className="filter-row">
-      <div className="tab-row" aria-label="作品状态">{[['all', '全部作品'], ['draft', '草稿与待审'], ['published', '已发布']].map(([id, name]) =>
-        <button key={id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>{name}</button>)}</div>
-      <label className="searchbar"><Icon name="search" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="按作品名称查找" aria-label="搜索作品" /></label>
-    </div>
-    {items.length ? <div className="work-list">{items.map(draft => {
-      const game = openScene(draft.config);
-      return <article className="work-card" key={draft.id}>
-        <div className={`work-icon tone-${game.template.color}`}><Icon name={game.template.icon} size={27} /></div>
-        <div className="work-info"><div className="meta-row"><Chip color={draft.status === 'published' ? 'lime' : 'paper'}>
-          {draft.status === 'published' ? '已发布' : draft.status === 'pending' ? '待审核' : '草稿'}</Chip><span>{prettyDate(draft.updatedAt)}</span></div>
-          <h3>{game.name}</h3><p>{draft.config.audience} · 含讲解 {draft.config.duration} 分钟 · {game.rounds.length} 步演练</p></div>
-        <div className="work-actions">
-          <Button variant="outline" href={toRoute('preview', { draft: draft.id })} icon="play">试玩</Button>
-          <Button variant="plain" href={toRoute('create', { draft: draft.id })}>编辑</Button>
-          <button title="发布分享" className="icon-button" onClick={() => draft.status === 'published' ? onShare(draft) : setPublishing(draft)} aria-label="分享作品"><Icon name="qr" /></button>
-          <button title="复制草稿" className="icon-button" onClick={() => duplicate(draft)} aria-label="复制草稿"><Icon name="copy" /></button>
-          <button title="删除本地作品" className="icon-button" onClick={() => setDeleting(draft)} aria-label="删除本地作品"><Icon name="close" /></button>
+  const [compact, setCompact] = useState(false);
+  const published = drafts.filter(draft => draft.status === 'published').length;
+  const items = useMemo(() => drafts
+    .filter(draft => tab === 'all' || (tab === 'published') === (draft.status === 'published'))
+    .map(draft => ({draft, game:openScene(draft.config)}))
+    .filter(({game}) => game.name.toLowerCase().includes(search.trim().toLowerCase())), [drafts,tab,search]);
+  return <div className="container inner-page catalog works-page">
+    <PageHeader title="我的作品" eyebrow="个人作品库"
+      icon="bag" actions={<Button href="#/create" icon="plus">新建小游戏</Button>} />
+    {drafts.length > 0 ? <>
+      <div className="filter-row">
+        <div className="tab-row" aria-label="作品状态">{[['all','全部作品',drafts.length],['draft','草稿与待审',drafts.length-published],['published','已发布',published]].map(([id,name,count]) =>
+          <button key={id} aria-pressed={tab === id} className={tab === id ? 'selected' : ''} onClick={() => setTab(id)}>{name}<span>{count}</span></button>)}</div>
+        <label className="searchbar"><Icon name="search" /><input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="按作品名称查找" aria-label="搜索作品" /></label>
+        <div className="view-switch">
+          <button aria-label="封面视图" aria-pressed={!compact} onClick={() => setCompact(false)}><LayoutGrid size={19}/></button>
+          <button aria-label="列表视图" aria-pressed={compact} onClick={() => setCompact(true)}><List size={20}/></button>
         </div>
-      </article>;
-    })}</div> : <Empty title={drafts.length ? '没有符合条件的作品' : '你的第一局游戏等着开场'}
-      description="生成的作品会保存在此浏览器，方便回来编辑和复用。"
-      action={<Button href="#/create" end="arrow">去生成工坊</Button>} />}
+      </div>
+      {items.length ? <div className="work-list" data-compact={compact} key={tab+compact}>{items.map(({draft,game},order) => {
+        const preview = toRoute('preview', { draft: draft.id });
+        const edit = toRoute('create', { draft: draft.id });
+        return <article className="work-card" key={draft.id} style={{'--order':order % 6}}>
+          <a className="work-cover" href={preview} aria-label={'试玩'+game.name}>
+            <CaseArt card={game.case}/><span><Icon name="play" size={23}/></span>
+          </a>
+          <div className="work-info">
+            <div className="meta-row"><Chip color={draft.status === 'published' ? 'lime' : draft.status === 'pending' ? 'yellow' : 'sky'}>
+              {({published:'已发布',pending:'待审核',declined:'需调整'})[draft.status] || '草稿'}</Chip><time>{prettyDate(draft.updatedAt)}</time></div>
+            <h3><a href={edit}>{game.name}</a></h3>
+            <p><Icon name={game.template.icon} size={16}/>{game.template.name} · {draft.config.audience} · 含讲解 {draft.config.duration} 分钟</p>
+          </div>
+          <div className="work-actions">
+            <Button href={preview} icon="play">试玩</Button>
+            <Button variant="outline" href={edit}>编辑</Button>
+            <button title="发布分享" className="icon-button" onClick={() => draft.status === 'published' ? onShare(draft) : setPublishing(draft)} aria-label="分享作品"><Icon name="qr" /></button>
+            <button title="复制草稿" className="icon-button" onClick={() => duplicate(draft)} aria-label="复制草稿"><Icon name="copy" /></button>
+            <button title="删除本地作品" className="icon-button" onClick={() => setDeleting(draft)} aria-label="删除本地作品"><Trash2 size={17}/></button>
+          </div>
+        </article>;
+      })}</div> : <Empty title="没有符合条件的作品" icon="search"
+        action={<Button variant="outline" onClick={() => {setSearch(''); setTab('all');}}>查看全部作品</Button>} />}
+    </> : <FirstWork/>}
     {publishing && <Modal title="确认发布作品？" close={() => setPublishing(null)}>
       <p>发布后会生成可供游玩的链接与二维码。</p>
       <div className="modal-actions end"><Button variant="outline" onClick={() => setPublishing(null)}>取消</Button>

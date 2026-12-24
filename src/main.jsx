@@ -13,12 +13,17 @@ import { ShareDialog, Workshop } from './workshop.jsx';
 import { api, Button, Empty, Icon, readLocal, toRoute, writeLocal } from './ui.jsx';
 import { Onboarding } from './onboarding.jsx';
 import { TOUR_KEY } from './onboarding.mjs';
+import { FlowBackground, Intro, introWanted, useScrollReveal } from './ambience.jsx';
 import './style.css';
 import './micro.css';
 import './stage.css';
 import './home.css';
 import './activities.css';
 import './cinema.css';
+import './ambience.css';
+import './chapters.css';
+import './wall.css';
+import './catalog.css';
 
 const GamePlayer=React.lazy(()=>import('./player.jsx').then(m=>({default:m.GamePlayer})));
 
@@ -150,6 +155,9 @@ function GuideRoute({ route, draft, notify }) {
 
 function App() {
   const route = useRoute();
+  const [intro, setIntro] = useState(() => introWanted(currentRoute().page));
+  const endIntro = useCallback(() => setIntro(false), []);
+  useScrollReveal(route.hash);
   const [tourOpen, setTourOpen] = useState(() => !readLocal(TOUR_KEY, null));
   const [tourTarget, setTourTarget] = useState('');
   const closeTour = useCallback(() => { setTourOpen(false); setTourTarget(''); }, []);
@@ -203,12 +211,14 @@ function App() {
   const playing = route.page === 'play' || route.page === 'preview';
   return <>
     <a className="skip-link" href="#content" onClick={event => { event.preventDefault(); document.querySelector('main')?.focus(); }}>跳到主要内容</a>
+    {!playing && <FlowBackground />}
     {!playing && <Header route={route} tourTarget={tourOpen ? tourTarget : ''} />}
     <main id="content" tabIndex="-1">{page}</main>
     {!playing && <Footer onTour={() => setTourOpen(true)} />}
-    {!playing && tourOpen && <Onboarding close={closeTour} onStep={setTourTarget} />}
+    {!playing && tourOpen && !intro && <Onboarding close={closeTour} onStep={setTourTarget} />}
     {share && <ShareDialog draft={share} close={() => setShare(null)} onPublished={published} notify={notify} />}
     {!!toast && <div className="toast" key={toastSequence} role="status"><Icon name="badge" size={20} />{toast}</div>}
+    {intro && <Intro onDone={endIntro} />}
   </>;
 }
 
